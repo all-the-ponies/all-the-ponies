@@ -11,8 +11,9 @@
           "credits_list": {
             "1": "Bu web sitesi {ego} tarafından yapıldı.",
             "2": "Ponyleri arkadaş koduyla yüklemede yardımcı olduğu için {bass}'a teşekkürler.",
-            "3": "Kullanılan yazı tipi aynı zamanda oyunda da kullanılan {font}",
-            "4": "Bu web sitesi hayatı kolaylaştırmak ve daha dinamik bir deneyim sunabilmek için {vue} ile tasarlandı."
+            "3": "Kullanılan yazı tipi {font}, aynı zamanda oyunda kullanılıyor.",
+            "4": "Bu web sitesi hayatı kolaylaştırmak ve daha dinamik bir deneyim sunabilmek için {vue} ile tasarlandı.",
+            "5": "Bazı materyaller için {melty}'ye teşekkürler"
           }
         },
         "title": "Katkıda bulunanlar"
@@ -40,7 +41,7 @@
   },
   "check_save": {
     "messages": {
-      "check": "Göz At"
+      "check": "Kontrol et"
     }
   },
   "collection": {
@@ -69,18 +70,18 @@
     "wiki": "Wiki"
   },
   "contact": {
-    "description": "Sorularınız, hata bildirileriniz mı var ya da katkıda mı bulunmak istiyorsunuz? Burası tam doğru yer.",
+    "description": "Sorularınız, önerileriniz, hata bildirimleriniz mi var ya da katkıda bulunmak mı istiyorsunuz? Doğru yerdesiniz!",
     "message": {
       "discord": {
         "button": "Sunucuya Katıl",
         "description": "Sorular sorun, önerilerde bulunun, hataları bildirin ya da sadece toplulukla sohbet edin.",
-        "title": "Discord sunucusuna katılın!"
+        "title": "Discord sunucusuna katılın"
       },
       "discord_message": "Sorularınız, hata raporlarınız mı var ya da katkıda mı bulunmak istiyorsunuz? {server} 'ya katılın!",
       "discord_server": "Discord Sunucusu",
       "github": {
         "button": "Depoyu Aç",
-        "description": "İçerik kodunu kontrol edin, sorunları açın ya da değişiklik talebinde bulunun",
+        "description": "Kaynak kodunu inceleyin, sorun bildirin ya da değişiklik önerisi gönderin.",
         "title": "Github'da görüntüle"
       },
       "help_wanted": {
@@ -115,7 +116,7 @@
     },
     "decor": {
       "can_fuse": "Kaynaştırılabilir",
-      "regular": "Normal"
+      "regular": "Normal dekor"
     },
     "pony": {
       "critters": "Yaratıklar",
@@ -185,7 +186,7 @@
     },
     "house": {
       "house": "Ev | Evler",
-      "resident": "Ev Sakini  | Ev Sakinleri",
+      "resident": "Ev Sakini | Ev Sakinleri",
       "visitor": "Ziyaretçi | Ziyaretçiler"
     },
     "pet": {
@@ -244,7 +245,7 @@
     "tutorial": "Öğretici"
   },
   "guesser": {
-    "description": "Silüete göre Pony'i tahmin et ",
+    "description": "Silüete göre Pony'i tahmin et",
     "message": {
       "correct_guesses": "Doğru Tahminler",
       "guessed_correctly": "Doğru Tahmin Edildi: {ponies}/{total}",
@@ -266,7 +267,7 @@
       "links": "Bağlantılar"
     },
     "things_to_do": {
-      "browse": "Göz At",
+      "browse": "Göz at",
       "title": "Yapılacak Şeyler"
     }
   },
@@ -283,14 +284,33 @@
       "add_more": "Daha fazla {category} ekle",
       "dialog": {
         "export": {
-          "category": "Kategori",
-          "format": "Biçim"
+          "category": "Kategori:",
+          "format": "Biçim:"
         }
       }
     },
     "stats": {
+      "bit_ponies": "Sikke ponyleri",
+      "bit_shops": "Sikke dükkanları",
+      "critters": "Küçük hayvanlar",
+      "gem_ponies": "Cevher ponyleri",
+      "pro_ponies": "Pro ponyler",
       "stars": "Yıldızlar",
       "wh_collections": "Gündemdeki koleksiyonlar"
+    },
+    "stats_alt": {
+      "bit_ponies": "{count} Sikke pony",
+      "bit_shops": "{count} Sikke dükkanı",
+      "critters": "{count} Küçük hayvan",
+      "gem_ponies": "{count} Cehver ponyleri",
+      "pro_ponies": "{count} Pro pony",
+      "stars": "{count} Yıldız"
+    },
+    "stats_info": {
+      "bit_ponies": "Görevi sikke toplama olan ponyler",
+      "gem_ponies": "Görevi cevher toplamak olan ponyler",
+      "shop": "Sikke dükkanlarını, küçük hayvanları, yiyecek çiftliklerini ve dönme dolabı kapsar.",
+      "transformable": "Başka formlara dönüşebilen ponyler"
     },
     "title": "Envanter"
   },
@@ -326,13 +346,13 @@
       "no_lists": "Henüz hiçbir istek listesi yok gibi görünüyor.",
       "wishlist": "İstek Listesi"
     },
-    "title": "İstek Listesi"
+    "title": "İstek Listeleri"
   },
   "location": {
     "canterlot": "Canterlot",
-    "changeling_kingdom": "Changeling Kingdom",
+    "changeling_kingdom": "Changeling Krallığı",
     "crystal_empire": "Crystal Empire",
-    "everfree_forest": "Everfree Forest",
+    "everfree_forest": "Everfree Ormanı",
     "klugetown": "Klugetown",
     "maze": "Labi̇rent Zi̇ndani",
     "ponyville": "Ponyville",
@@ -406,7 +426,7 @@
       "title": "Yardım Aranıyor!"
     },
     "v5_arks": {
-      "body": "Maalesef ki All The Ponies en sonki güncellemeyi alamayacak çünkü Gameloft oyunun dosyalarının depolanma şeklini değiştirdi ve  bu dosyaları okumak için kullanılan araçların işlevini yitirmesine neden oldu. Ben ve diğer dataminer'lar yeni dosyaları nasıl çıkaracağımızı çözmek için çok sıkı çalışıyoruz fakat yakın zamanda bir şey beklemeyin.",
+      "body": "Maalesef ki All The Ponies en sonki güncellemeyi alamayacak çünkü Gameloft oyunun dosyalarının depolanma şeklini değiştirdi ve bu dosyaları okumak için kullanılan araçların işlevini yitirmesine neden oldu. Ben ve diğer dataminer'lar yeni dosyaları nasıl çıkaracağımızı çözmek için çok sıkı çalışıyoruz fakat yakın zamanda bir şey beklemeyin.",
       "title": "Önemli"
     },
     "v5_arks_cracked": {
@@ -430,8 +450,8 @@
   },
   "player_info": {
     "friend_code": "Arkadaş Kodu",
-    "join_date": "Katılım Tarihi:",
-    "total_playtime": "Toplam Oynama Süresi:"
+    "join_date": "Katılım tarihi:",
+    "total_playtime": "Toplam oynama süresi:"
   },
   "pony_quiz": {
     "description": "My Little Pony: Büyülü Prenses mobil oyunu hakkında bilginizi test edin ve kaç tane Pony'i adlandırabileceğinizi görün. Oyunu oynamasanız bile eğlenceli olabilir çünkü G4'deki çoğu Pony oyunda da var (bazı G1 Pony'leri de var).",
@@ -445,7 +465,7 @@
       "ignore_spaces": "Boşlukları yoksay",
       "include_unused": "Kullanılmayan ponyleri dahil et"
     },
-    "time": "Süre",
+    "time": "Zaman",
     "title": "Bilgi Yarışı"
   },
   "price_history": {
@@ -528,7 +548,7 @@
   "socials": {
     "donate": "Bağış",
     "help_translate": "Çeviriye katkıda bulun",
-    "mlp_game_hangout": "MLP Game Hangout",
+    "mlp_game_hangout": "MLP Oyun buluşma yeri",
     "wiki": "Wiki"
   },
   "sorting": {
@@ -538,6 +558,7 @@
       "pro_rate": "Pro Oranı"
     },
     "game_order": "Oyun Sırası",
+    "price": "Ücret",
     "relevance": "Alaka düzeyine göre",
     "reverse": "Geri Al",
     "shop": {
@@ -557,8 +578,8 @@
   "store": {
     "description": "Güncel olarak mağazada olan her şeyi eş zamanlı olarak görün",
     "message": {
-      "for": "için:",
-      "if": "eğer:",
+      "for": "için",
+      "if": "eğer",
       "percent_off": "İNDİRİM",
       "seasonal_shop": "Sezonluk Dükkan"
     },
