@@ -79,7 +79,7 @@ async function getShop(): Promise<ShopEntry[]> {
 }
 
 async function getPriceHistory(item: GameObjectId) {
-    const result = api.get<PriceHistoryType>(`shop/history/${item}/`).json()
+    const result = api.get<PriceHistoryType>(`shop/history/${item}`).json()
 
     return result
 }
