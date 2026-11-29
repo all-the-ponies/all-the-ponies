@@ -72,8 +72,8 @@ const shownColumns = computed(() => {
 })
 
 function formatDateRange(start: string, end: string) {
-    let startDate = new Date(`${start}T07:00Z`)
-    let endDate = new Date(`${end}T07:00Z`)
+    let startDate = start ? new Date(start) : new Date()
+    let endDate = end ? new Date(end) : new Date()
 
     const today = new Date()
 

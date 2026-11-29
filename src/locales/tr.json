@@ -1,18 +1,19 @@
 {
   "about": {
     "description": {
-      "body": "All The Ponies, başlangıçta {me} tarafından {quiz_link} için bir web sitesi olarak oluşturuldu, çünkü internette bulduğum bir test ponyler hakkında sadece yüzeysel bilgiler veriyordu. Daha sonra, oyun içindeki şeyler hakkında kesin bilgiler sunan, sahip olduklarınızı takip edebileceğiniz ve elbette oynayabileceğiniz küçük etkinlikler içeren bir kaynak haline geldi.",
-      "quiz_link": "Olabildiğince çok pony ismi tahin edin"
+      "body": "All The Ponies, başlangıçta {me} tarafından {quiz_link} için bir web sitesi olarak oluşturuldu, çünkü internette bulduğum bir test, ponyler hakkında sadece yüzeysel bilgiler veriyordu. Daha sonra bu, oyun içindeki şeyler hakkında kesin bilgiler sunan, sahip olduklarınızı takip edebileceğiniz ve tabii ki oynanabilen küçük etkinlikler içeren bir kaynak haline geldi.",
+      "quiz_link": "Olabildiğince çok pony ismi sayın"
     },
     "sections": {
       "credits": {
-        "check_failed": "Hata: Çevirici yüklenemedi",
+        "check_failed": "Hata: Çeviriciler yüklenemedi",
         "message": {
           "credits_list": {
             "1": "Bu web sitesi {ego} tarafından yapıldı.",
             "2": "Ponyleri arkadaş koduyla yüklemede yardımcı olduğu için {bass}'a teşekkürler.",
-            "3": "Kullanılan yazı tipi aynı zamanda oyunda da kullanılan {font}",
-            "4": "Bu web sitesi hayatı kolaylaştırmak ve daha dinamik bir deneyim sunabilmek için {vue} ile tasarlandı."
+            "3": "Kullanılan yazı tipi {font}, aynı zamanda oyunda da kullanılan font.",
+            "4": "Bu web sitesi hayatı kolaylaştırmak ve daha dinamik bir deneyim sunabilmek için {vue} ile tasarlandı.",
+            "5": "Bazı assetler için {melty}'ye teşekkürler"
           }
         },
         "title": "Katkıda bulunanlar"
@@ -26,7 +27,7 @@
   "button": {
     "cancel": "İptal",
     "close": "Kapat",
-    "done": "Bitir",
+    "done": "Bitti",
     "edit": "Düzenle",
     "hint": "İpucu",
     "no": "Hayır",
@@ -35,12 +36,12 @@
     "share": "Paylaş",
     "skip": "Geç",
     "start": "Başla",
-    "stop": "Dur",
+    "stop": "Durdur",
     "yes": "Evet"
   },
   "check_save": {
     "messages": {
-      "check": "Göz At"
+      "check": "Kontrol et"
     }
   },
   "collection": {
@@ -65,32 +66,32 @@
     "or": "veya",
     "price": "Fiyat",
     "royal": "Asil",
-    "sale": "Kampanya",
+    "sale": "İndirim",
     "wiki": "Wiki"
   },
   "contact": {
-    "description": "Sorularınız, hata bildirileriniz mı var ya da katkıda mı bulunmak istiyorsunuz? Burası tam doğru yer.",
+    "description": "Sorularınız, önerileriniz, hata bildirimleriniz var ya da katkıda bulunmak mı istiyorsunuz? Bunun için doğru yerdesiniz!",
     "message": {
       "discord": {
         "button": "Sunucuya Katıl",
         "description": "Sorular sorun, önerilerde bulunun, hataları bildirin ya da sadece toplulukla sohbet edin.",
-        "title": "Discord sunucusuna katılın!"
+        "title": "Discord sunucusuna katılın"
       },
-      "discord_message": "Sorularınız, hata raporlarınız mı var ya da katkıda mı bulunmak istiyorsunuz? {server} 'ya katılın!",
+      "discord_message": "Sorularınız, hata raporlarınız mı var ya da katkıda mı bulunmak istiyorsunuz? {server} buraya katılın!",
       "discord_server": "Discord Sunucusu",
       "github": {
         "button": "Depoyu Aç",
-        "description": "İçerik kodunu kontrol edin, sorunları açın ya da değişiklik talebinde bulunun",
+        "description": "Kaynak kodunu inceleyin, sorun bildirin ya da değişiklik önerisi gönderin.",
         "title": "Github'da görüntüle"
       },
       "help_wanted": {
-        "description": "Ben sadece İngilizce bilen tek bir kişiyim, bu yüzden yapamadığım pek çok şey var; bunların en başında da çeviriler geliyor. Şu ana kadar çevirebildiğim kısımlar, sadece oyunun içinden alabildiğim verilerdir. Eğer diliniz düzgün çevrilmemişse, LÜTFEN ya GitHub üzerinden bir 'değiştirme talebi' oluşturun ya da çeviriye yardımcı olmak için Discord sunucusuna katılın. Ayrıca sayfa düzeni tasarımı konusunda pek iyi değilim, bu sebeple eğer site tasarımında iyiyseniz yardımınızı almaktan mutluluk duyarım. Eğer sadece siteyi kodlamaya yardımcı olamk isterseniz buna da her zaman kapım açık.",
+        "description": "Ben sadece İngilizce bilen tek bir kişiyim, bu yüzden yapamadığım pek çok şey var; bunların en başında da çeviriler geliyor. Şu ana kadar çevirebildiğim kısımlar, sadece oyunun içinden alabildiğim verilerdir. Eğer diliniz düzgün çevrilmemişse, LÜTFEN ya GitHub üzerinden bir 'değiştirme talebi' oluşturun ya da çeviriye yardımcı olmak için Discord sunucusuna katılın. Ayrıca sayfa düzeni tasarımı konusunda pek iyi değilim, bu sebeple eğer site tasarımında iyiyseniz yardımınızı almaktan mutluluk duyarım. Eğer sadece siteyi kodlamaya yardımcı olamk isterseniz buna da her zaman kapım açıktır.",
         "title": "Yardım Aranıyor!"
       },
       "mlp_game_hangout": {
         "button": "Sunucuya Katıl",
         "description": "Oyun için topluluk sunucusu. r/MLPIOS subreddit'ine bağlıdır.",
-        "title": "MLP Oyun Alanı"
+        "title": "MLP Oyunu Takılma Alanı"
       }
     },
     "title": "İletişim"
@@ -111,17 +112,17 @@
       "available": "Mevcut"
     },
     "costume": {
-      "used": "Kullanılan"
+      "used": "Kullanılıyor"
     },
     "decor": {
       "can_fuse": "Kaynaştırılabilir",
-      "regular": "Normal"
+      "regular": "Normal dekor"
     },
     "pony": {
       "critters": "Yaratıklar",
-      "gem_pony": "Cevher Ponyleri",
+      "gem_pony": "Cevher Pony'leri",
       "not_owned": "Sahip Olunmayan",
-      "npc": "Oynanamayan",
+      "npc": "Oynanamayan Karakterler",
       "playable": "Oynanabilir",
       "pro": "Pro",
       "quest": "Görev",
@@ -130,8 +131,8 @@
     "shop": {
       "gem_shop": "Cevher Dükkanları",
       "maze": "Labi̇rent",
-      "not_owned": "Sahip Olunmayan",
-      "others": "Diğer"
+      "not_owned": "Sahip Değilsiniz",
+      "others": "Diğerleri"
     }
   },
   "fortune_shop": {
@@ -143,7 +144,7 @@
       "discount": "İndi̇ri̇m",
       "regular": "Normal",
       "super": "Süper",
-      "ultra": "Aşırı"
+      "ultra": "Aşırı Nadir"
     },
     "rarities": {
       "common": "Sıradan",
@@ -169,14 +170,14 @@
     },
     "common": {
       "size": "Boyut",
-      "unlock_level": "Açılma Seviyesi"
+      "unlock_level": "Kilit Açılma Seviyesi"
     },
     "costume": {
       "collection": "Kostüm Seti",
       "costume": "Kostüm | Kostümler"
     },
     "decor": {
-      "cannot_fuse": "Kaynaştırılamayan",
+      "cannot_fuse": "Kaynaştırılamaz",
       "decor": "Süsleme",
       "effect": "Efekt",
       "fusion_points": "Kaynaştırma Puanları",
@@ -185,21 +186,21 @@
     },
     "house": {
       "house": "Ev | Evler",
-      "resident": "Ev Sakini  | Ev Sakinleri",
+      "resident": "Ev Sakinleri | İkamet Edenler",
       "visitor": "Ziyaretçi | Ziyaretçiler"
     },
     "pet": {
-      "pet": "Evcil Hayvan | Pets"
+      "pet": "Evcil Hayvan | Evcil Hayvanlar"
     },
     "pony": {
       "arrival_bonus": "Varış Bonusu",
-      "character": "Karakter",
-      "level_up_rewards": "Seviye Atlama Ödülleri",
-      "minigame_cooldown": "Mini Oyun Bekleme Süresi",
-      "minigame_skip_cost": "Mini Oyun Geçme Bedeli",
-      "pony": "Pony'ler",
+      "character": "Karakter | Karakterler",
+      "level_up_rewards": "Seviye Ödülleri",
+      "minigame_cooldown": "Mini Oyunu Bekleme Süresi",
+      "minigame_skip_cost": "Mini Oyunu Geçme Bedeli",
+      "pony": "Pony | Pony'ler",
       "transform": "Dönüştür",
-      "transformable": "Dönüştürülebilir"
+      "transformable": "Dönüşebilir"
     },
     "profile_decorations": {
       "avatar": {
@@ -213,12 +214,12 @@
         "background": "Arka Plan | Arka Planlar"
       },
       "background_frame": {
-        "background_frame": "Arka Plan Çerçevesi"
+        "background_frame": "Arka Plan Çerçevesi | Arka Plan Çerçeveleri"
       },
       "cutie_mark": {
-        "cutie_mark": "Güzellik İşareti | Cutie Marks"
+        "cutie_mark": "Sevimli İşaret | Sevimli İşaretler"
       },
-      "is_default": "Varsayılan"
+      "is_default": "Varsayılandır"
     },
     "road": {
       "road": "Yol | Yollar"
@@ -227,7 +228,7 @@
       "gem_shop": "Cevher Dükkanları",
       "product": "Ürün",
       "production_time": "Üretim Süresi",
-      "profit": "kâr",
+      "profit": "Kâr",
       "shop": "Dükkan | Dükkanlar"
     },
     "token": {
@@ -239,34 +240,34 @@
     "name_tutorial": "{name} (@:group_quests.tutorial)",
     "pro": "Pro",
     "random_pro": "Rastgele",
-    "seasonal": "Sezonluk",
+    "seasonal": "Dönemsel",
     "title": "Grup Görevleri",
     "tutorial": "Öğretici"
   },
   "guesser": {
-    "description": "Silüete göre Pony'i tahmin et ",
+    "description": "Pony'i silüetinden tahmin et",
     "message": {
       "correct_guesses": "Doğru Tahminler",
-      "guessed_correctly": "Doğru Tahmin Edildi: {ponies}/{total}",
+      "guessed_correctly": "Doğru Tahmin Edilenler: {ponies}/{total}",
       "time": "Süre: {time}"
     },
-    "title": "Bu Pony Kim?"
+    "title": "O Pony Kim?"
   },
   "home": {
-    "description": "{game_link} hakkında bilgi al ve ilerlemeni takip et!",
+    "description": "{game_link} hakkında bilgilen ve sahip olduklarını takip et!",
     "events": {
-      "current_event": "Güncel Etkinlik",
+      "current_event": "Şu Anki Etkinlik",
       "ends_in": "{timestamp} içinde bitiyor",
-      "next_event": "Sıradaki Etkinlik",
-      "starts_in": "{timestamp} sonra başlıyor"
+      "next_event": "Bir Sonraki Etkinlik",
+      "starts_in": "{timestamp} içinde başlıyor"
     },
     "message": {
-      "affiliates": "İştirakler",
+      "affiliates": "İş Ortakları / Bağlantılı Siteler",
       "game_name": "My Little Pony: Büyülü Prenses",
       "links": "Bağlantılar"
     },
     "things_to_do": {
-      "browse": "Göz At",
+      "browse": "Göz at",
       "title": "Yapılacak Şeyler"
     }
   },
@@ -283,21 +284,40 @@
       "add_more": "Daha fazla {category} ekle",
       "dialog": {
         "export": {
-          "category": "Kategori",
-          "format": "Biçim"
+          "category": "Kategori:",
+          "format": "Biçim:"
         }
       }
     },
     "stats": {
+      "bit_ponies": "Sikke Pony'leri",
+      "bit_shops": "Sikke Dükkanları",
+      "critters": "Hayvanlar (Kulübe/Ağıl)",
+      "gem_ponies": "Cevher Pony'leri",
+      "pro_ponies": "Pro Pony'ler",
       "stars": "Yıldızlar",
-      "wh_collections": "Gündemdeki koleksiyonlar"
+      "wh_collections": "Öne Çıkan Koleksiyonlar"
+    },
+    "stats_alt": {
+      "bit_ponies": "{count} Sikke Pony'leri",
+      "bit_shops": "{count} Sikke Dükkanları",
+      "critters": "{count} Hayvanlar (Kulübe/Ağıl)",
+      "gem_ponies": "{count} Cehver Pony'leri",
+      "pro_ponies": "{count} Pro Pony'ler",
+      "stars": "{count} Yıldız"
+    },
+    "stats_info": {
+      "bit_ponies": "Görevlerinde sikke toplama olan pony'ler",
+      "gem_ponies": "Görevlerinde cevher toplamak olan ponyler",
+      "shop": "Sikke dükkanlarını, hayvan kulübelerini, yiyecek çiftliklerini ve dönme dolabı kapsar.",
+      "transformable": "Alternatif formları olan ponyler"
     },
     "title": "Envanter"
   },
   "lists": {
     "button": {
       "add_to_list": "İstek listesine ekle",
-      "create_list": "İstek listesi yarat",
+      "create_list": "İstek listesi oluştur",
       "edit": "Düzenle",
       "new_wishlist": "+ Yeni istek listesi"
     },
@@ -309,35 +329,35 @@
         "title": "Resim seç"
       },
       "confirm_delete": {
-        "body": "\"{list}\"'yi silmek istediğinden emin misin?",
+        "body": "\"{list}\"' listesini silmek istediğinden emin misin?",
         "title": "İstek listesini sil?"
       },
       "create_list": {
         "message": {
           "name": "İsim:",
-          "name_required": "İsim gereklidir",
+          "name_required": "Bir isim gereklidir",
           "wishlist": "İstek Listesi"
         },
         "title": "İstek Listesi Oluştur"
       }
     },
     "messages": {
-      "empty_list": "Şu anda hiçbir şey yok. {ponies} eklemeyi düşün.",
-      "no_lists": "Henüz hiçbir istek listesi yok gibi görünüyor.",
+      "empty_list": "Şu anda burada hiçbir şey yok. {ponies} eklemeyi düşün.",
+      "no_lists": "Henüz istek listeleri yok gibi görünüyor.",
       "wishlist": "İstek Listesi"
     },
-    "title": "İstek Listesi"
+    "title": "İstek Listeleri"
   },
   "location": {
     "canterlot": "Canterlot",
-    "changeling_kingdom": "Changeling Kingdom",
-    "crystal_empire": "Crystal Empire",
-    "everfree_forest": "Everfree Forest",
+    "changeling_kingdom": "Changeling Krallığı",
+    "crystal_empire": "Kristal Krallık",
+    "everfree_forest": "Everfree Ormanı",
     "klugetown": "Klugetown",
-    "maze": "Labi̇rent Zi̇ndani",
+    "maze": "Labi̇rent Zi̇ndanı",
     "ponyville": "Ponyville",
     "sweet_apple_acres": "Sweet Apple Acres",
-    "town": "Kasaba",
+    "town": "Şehir",
     "unknown": "Bilinmeyen"
   },
   "maze": {
@@ -359,7 +379,7 @@
         "time": "Her {duration}"
       },
       "helpers": {
-        "no_helpers": "Hiç yardımcın yok. Onları arkadaş kodunla aktarabilirsin",
+        "no_helpers": "Hiç yardımcın yok. Onları arkadaş kodunla içeri aktarabilirsin",
         "title": "Yardımcılar"
       },
       "import_progress": "İlerlemeyi içe aktar:",
@@ -367,8 +387,8 @@
       "maze_energy": "Labirent Enerjisi",
       "not_active": "Labirent aktif değil",
       "update_note": {
-        "outdated": "Bu halen geçen senenin verisini kullanıyor bu yüzden bu sene için doğru olmayabilir.",
-        "updated": "Her şey güncellendi ve bu senenin verisini kullanılıyor!"
+        "outdated": "Bu halen geçen senenin verisini kullanıyor, bu sene için doğru olmayabilir.",
+        "updated": "Her şey şimdi güncellendi ve bu senenin verisi kullanılıyor!"
       }
     },
     "pony_card": {
@@ -388,29 +408,29 @@
       "start": "Başla/Başlangıç"
     },
     "tips": {
-      "buying_helpers": "Sadece en ucuz pony i al ve önceki dükkanlara geri dönme yoksa sikkelerin biter ve sıkışıp kalırsın!"
+      "buying_helpers": "Sadece en ucuz pony'i al ve önceki dükkanlara geri dönme yoksa sikkelerin biter ve oyunda kilitlenir kalırsın!"
     },
     "title": {
-      "long": "Kayıp Kanatlar, Alengirli Olaylar",
+      "long": "Kayıp Kanatlar ve Labirentimsi Şeyler",
       "short": "Labirent"
     }
   },
   "notices": {
     "corrupt_save": {
-      "body": "Bulut kaydının bozulmasına sebep olan bir hata bulundu. Etkilenip etkilendmediğini kontrol etmek için burayı tıklayınız: \"@:{'notices.corrupt_save.button'}\"",
+      "body": "Yakın zamanda bulut kaydının bozulmasına sebep olan bir hata bulundu. Etkilenip etkilenmediğinizi kontrol etmek için burayı tıklayınız: \"@:{'notices.corrupt_save.button'}\"",
       "button": "Daha fazlasını öğren",
       "title": "Önemli"
     },
     "help_wanted": {
-      "body": "Sadece İngilizce konuşuyorum, bu yüzden All The Ponies sitesini kendi başıma diğer dillere çeviremiyorum. Eğer web sitesinde zaten var olan dilin tamamen veya yanlış çevrildiyse yardımından memnuniyet duyarım. Yazılım bilgisi gerektirmez çğnkü Weblate çevirileri herkes için kolaylaştırıyor.",
+      "body": "Sadece İngilizce konuşuyorum, bu yüzden All The Ponies (Tüm Pony'ler) sitesini diğer dillere çeviremiyorum. Eğer web sitesinde zaten var olan dil tamamen veya yanlış çevrildiyse yardımlarınızdan memnuniyet duyarım. Yazılım bilgisi gerektirmez çünkü Weblate çevirileri herkes için kolaylaştırıyor.",
       "title": "Yardım Aranıyor!"
     },
     "v5_arks": {
-      "body": "Maalesef ki All The Ponies en sonki güncellemeyi alamayacak çünkü Gameloft oyunun dosyalarının depolanma şeklini değiştirdi ve  bu dosyaları okumak için kullanılan araçların işlevini yitirmesine neden oldu. Ben ve diğer dataminer'lar yeni dosyaları nasıl çıkaracağımızı çözmek için çok sıkı çalışıyoruz fakat yakın zamanda bir şey beklemeyin.",
+      "body": "Maalesef ki All The Ponies (Tüm Pony'ler) en son olan güncellemeyi alamayacak çünkü Gameloft oyunun dosyalarının depolanma şeklini değiştirdi ve bu dosyaları okumak için kullanılan araçların işlevini yitirmesine neden oldu. Ben ve diğer dataminer'lar yeni dosyaları nasıl çıkaracağımızı çözmek için çok sıkı çalışıyoruz fakat yakın zamanda bir şey beklemeyin.",
       "title": "Önemli"
     },
     "v5_arks_cracked": {
-      "body": "Dataminer'lar yeni dosyaları okuyabilmeyi başardığı için All The Ponies'in {version}'a güncellendiğini söylemekten memnuniyet duyarım.Yardım edenlere ve süreçte sabırlı olan diğer herkese teşekkürlerimi sunarım.",
+      "body": "Dataminer'lar yeni dosyaları okuyabilmeyi başardığı için All The Ponies'in {version}'a güncellendiğini söylemekten memnuniyet duyarım. Yardım edenlere ve bu süreçte sabırlı olan diğer herkese teşekkürlerimi sunarım.",
       "title": "Güncelleme"
     }
   },
@@ -422,7 +442,7 @@
       "collections": "{count} Koleksiyonlar",
       "costumes": "{count} Kostümler",
       "gem_shops": "{count} Cevher Dükkanları",
-      "ponies": "{count} Pony",
+      "ponies": "{count} Pony'ler",
       "shops": "{count} Dükkanlar",
       "transformables": "{count} Dönüştürülebilirler",
       "wh_collections": "{count} Neler Yeni Koleksiyonları"
@@ -430,23 +450,23 @@
   },
   "player_info": {
     "friend_code": "Arkadaş Kodu",
-    "join_date": "Katılım Tarihi:",
-    "total_playtime": "Toplam Oynama Süresi:"
+    "join_date": "Katılım tarihi:",
+    "total_playtime": "Toplam oynama süresi:"
   },
   "pony_quiz": {
-    "description": "My Little Pony: Büyülü Prenses mobil oyunu hakkında bilginizi test edin ve kaç tane Pony'i adlandırabileceğinizi görün. Oyunu oynamasanız bile eğlenceli olabilir çünkü G4'deki çoğu Pony oyunda da var (bazı G1 Pony'leri de var).",
+    "description": "My Little Pony: Büyülü Prenses mobil oyunu hakkında bilginizi test edin ve kaç tane Pony'i adlandırabileceğinizi görün. Oyunu oynamasanız bile bu eğlenceli olabilir çünkü G4'deki çoğu Pony oyunda da var (bazı G1 Pony'leri de var).",
     "message": {
-      "win_message": "Tebrikler! Hepsini adlandırmak {time} kadar sürdü {num_ponies} @.lower:game_object.pony.pony"
+      "win_message": "Tebrikler! {num_ponies} @.lower:game_object.pony.pony pony'nin hepsini adlandırman {time} kadar sürdü"
     },
     "options": {
       "case_sensitive": "Büyük/küçük harfe duyarlı",
       "ignore_accents": "Vurguları/Aksanları yoksay",
       "ignore_punctuation": "Noktalama işaretlerini yoksay",
       "ignore_spaces": "Boşlukları yoksay",
-      "include_unused": "Kullanılmayan ponyleri dahil et"
+      "include_unused": "Kullanılmayan pony'leri dahil et"
     },
-    "time": "Süre",
-    "title": "Bilgi Yarışı"
+    "time": "Zaman",
+    "title": "Bilgi Yarışması"
   },
   "price_history": {
     "header": {
@@ -456,49 +476,49 @@
       "tokens": "Objeler"
     },
     "message": {
-      "whats_hot": "Öne Çikanlar"
+      "whats_hot": "Öne Çıkanlar"
     },
     "title": "Fiyat Geçmişi"
   },
   "save_check": {
-    "description": "Saklama kütüğün bozulmuş mu kontrol et",
+    "description": "Kayıt dosyanızın bozulup bozulmadığını kontrol edin",
     "messages": {
       "explanation": {
-        "first": "Oyunun bakımından sonra birçoğunuzun All The Ponies'de saklama kütüğünüzü görüntüleyemediğini fark etmiş olabilirsiniz; bu, \"internet bağlantısı yok\" uyarısı nedeniyle arkadaşlarınızı ziyaret edememe sorununa da neden olan aynı hatadır.",
-        "fourth": "Etkilenip etkilenmediğinizi buradan kontrol edebilirsiniz.",
-        "second": "Yapılan araştırmalar sonucunda, veri madencileri bu hatanın nereden kaynaklandığını buldular ve durum hiç de iç açıcı değil.",
-        "third": "Bu hata aslında bulut kaydınızın bozulmasından kaynaklanıyor. Bunun nasıl olduğunu bilmiyorum ama gerçekten korkutucu bir şey."
+        "first": "Oyunun bakımından sonra birçoğunuzun All The Ponies (Tüm Pony'ler)'de kayıt dosyanızı görüntüleyemediğini fark etmiş olabilirsiniz; bu, \"internet bağlantısı yok\" uyarısı nedeniyle arkadaşlarınızı ziyaret edememe sorununa neden olanla aynı hatadır.",
+        "fourth": "Buradan etkilenip etkilenmediğinizi kontrol edebilirsiniz.",
+        "second": "Biraz incelemenin ardından veri madencileri bu hatanın kaynağını buldu ve tablo hiç de iç açıcı değil.",
+        "third": "Bu hata aslında bulut kaydınızın bozulmasının bir sonucudur. Bunun nasıl olduğunu bilmiyorum ama gerçekten korkutucu bir şey."
       },
       "status": {
-        "affected": "Maalesef etkilenmişsin gibi görünüyor",
-        "safe": "Görünüşe göre saklama kütüğün şimdilik güvende"
+        "affected": "Maalesef etkilenmiş olabilirsin gibi görünüyor",
+        "safe": "Kayıt dosyan şimdilik güvende görünüyor"
       },
       "what_can_you_do": {
         "body": "Basitçe söylemek gerekirse, {support} ile iletişime geçin. Ancak bunu kendi sorumluluğunuzda yapmanız gerektiğini belirtmeliyiz. Bu konuda e-posta gönderirken bunun veri madenciliği yoluyla öğrenildiğini belirtirseniz, Gameloft'un ne düşüneceği veya hesabınıza ne gibi bir işlem yapabileceğini bilmiyoruz, çünkü bu bilgiyi bilmek onların kurallarına aykırı olabilir. Ayrıca, mümkün olduğunca çok kişinin destekle iletişime geçmesini sağlamak için bu durumu yayabilirsiniz; bu da umarım geliştiricileri bu sorunu düzeltmeye teşvik eder.",
         "customer_support": "Müşteri Destek",
-        "title": "Ne yapabilirsin?"
+        "title": "Sen ne yapabilirsin?"
       },
       "what_this_means": {
         "body": {
-          "affected": "Yerel kayıt dosyanız sorunsuz çalışıyor fakat oyunu silerseniz veya aktarmanız gerekirse bulut kaydınız sorunlu.",
-          "safe": "Bulut kaydınız şu anda sorunsuz, ancak bunun her zaman sorunsuz olacağı anlamına gelmediğini lütfen unutmayın; çünkü daha önce sorunsuz olan birçok oyuncunun hesabı artık sorunsuz değil."
+          "affected": "Yerel kayıt dosyanız sorunsuz fakat oyunu kaldırırsanız veya aktarmanız gerekirse bulut kaydınız sorunlu.",
+          "safe": "Bulut kaydınız şu anda sorunsuz ancak bunun hep böyle kalacağının bir garantisi yoktur çünkü daha önce hiçbir problemi olmayan birçok oyuncunun hesabı şu anda bozulmuş durumda."
         },
-        "title": "Bu ne demek?"
+        "title": "Bu ne anlama geliyor?"
       },
       "what_to_say": {
         "body": {
           "affected": {
-            "1": "İnsanların sizi ziyaret edemediğini kısaca belirtebilir, çıkan hata mesajını ekleyebilir, hesabınızın kayıt dosyasında bir sorun olmasından endişele duyduğunuzu dile getirerek durumu teknik ekiplerine iletmelerini isteyebilirsiniz.",
-            "2": "Yalan söyleyip oyun kaydınızın sıfırlandığını söyleyebilirsiniz, böylece oyunun durumunu kontrol etmek zorunda kalacaklardır.",
-            "3": "Yalan söyleyip insanları ziyaret edemediğinizi ve cihaz değiştirmemiş olmanıza, internete bağlı oynamanıza rağmen yerel kaydınız ile bulut kaydınızın eşleşmediğini söyleyen beklenmedik uyarı pencereleri aldığınızı belirtebilirsiniz.",
-            "4": "Doğrudan kayıt dosyasının bozulduğunu belirtebilirsiniz, ama tekrar söylüyorum ; risk size ait."
+            "1": "İnsanların sizi ziyaret edemediğinden kısaca bahsedebilir, oyunun verdiği uyarı mesajını ekleyebilir ve hesabınızın kayıt dosyasında bir sorun olduğundan endişelendiğinizi belirterek bu durumun teknik ekibe iletilmesini rica edebilirsiniz.",
+            "2": "Yalan söyleyerek oyun kaydınızın sıfırlandığını belirtirseniz oyunun durumunu kontrol etmek zorunda kalacaklardır.",
+            "3": "Yalan söyleyerek diğer oyuncuları ziyaret edemediğinizi, cihaz değiştirmemiş ve internete bağlı oynuyor olmanıza rağmen yerel kaydınız ile bulut kaydınızın eşleşmediğini söyleyen beklenmedik uyarı pencereleri aldığınızı belirtebilirsiniz.",
+            "4": "Kayıt dosyanızın bozulduğunu açıkça belirtebilirsiniz, ancak yine de risk size aittir."
           },
           "safe": {
-            "1": "Arkadaşlarınızı ziyarete gidemediğinizi söyleyin ve her zaman stabil bir internet bağlantısıyla giriş yaptığınızı belirtin.",
-            "2": "Siz kendiniz etkilenmemiş olsanız bile, doğrudan neler olup bittiğini belirtebilirsiniz."
+            "1": "Arkadaşlarınızı ziyaret edemediğinizden bahsedebilir ve stabil bir internet bağlantısına sahip olduğunuzu belirtebilirsiniz.",
+            "2": "Siz kendiniz etkilenmemiş olsanız bile, neler olup bittiğini açıkça belirtebilirsiniz."
           }
         },
-        "title": "Desteğe ne yazmalısınız?"
+        "title": "Desteğe ne söylemeliyiz?"
       }
     },
     "title": "Kayıt dosyanızı kontrol edin"
@@ -515,34 +535,35 @@
   "sidebar": {
     "activities": "Aktiviteler",
     "browse": "Göz at",
-    "game_info": "Oyun bilgisi",
+    "game_info": "Oyun Bilgisi",
     "player": "Oyuncu",
     "profile_decorations": "Profil Dekorasyonları"
   },
   "site": {
-    "description": "My Little Pony Büyülü Prenses Oyunu hakkında öğrenmek istediğiniz herhangi bir şey hakkında tüm doğru bilgileri alın",
+    "description": "My Little Pony Büyülü Prenses oyununda istediğiniz her şey hakkında doğru bilgilere ulaşın",
     "language": "Dil",
-    "skip_to_content": "Ana içeriğe geç",
-    "title": "All The Ponies"
+    "skip_to_content": "Ana İçeriğe Geç",
+    "title": "All The Ponies (Tüm Pony'ler)"
   },
   "socials": {
     "donate": "Bağış",
-    "help_translate": "Çeviriye katkıda bulun",
-    "mlp_game_hangout": "MLP Game Hangout",
+    "help_translate": "Çeviriye Katkıda Bulunun",
+    "mlp_game_hangout": "MLP Oyun Takılma Yeri",
     "wiki": "Wiki"
   },
   "sorting": {
     "alphabetically": "Alfabetik Olarak",
-    "date_added": "Eklenme tarihine göre",
+    "date_added": "Eklenme Tarihine Göre",
     "decor": {
       "pro_rate": "Pro Oranı"
     },
     "game_order": "Oyun Sırası",
-    "relevance": "Alaka düzeyine göre",
+    "price": "Ücret",
+    "relevance": "Alaka Düzeyine Göre",
     "reverse": "Geri Al",
     "shop": {
       "production": "Üretim Oranı",
-      "xp_rate": "Xp Oranı"
+      "xp_rate": "XP Oranı"
     }
   },
   "stats": {
@@ -555,10 +576,10 @@
     "title": "İstatistikler"
   },
   "store": {
-    "description": "Güncel olarak mağazada olan her şeyi eş zamanlı olarak görün",
+    "description": "Şu anda mağazada olan her şeyi eş zamanlı olarak görün",
     "message": {
-      "for": "için:",
-      "if": "eğer:",
+      "for": "için",
+      "if": "eğer",
       "percent_off": "İNDİRİM",
       "seasonal_shop": "Sezonluk Dükkan"
     },
@@ -568,7 +589,7 @@
     "message": {
       "duration": "Süre",
       "skip_price": "Atla: {price}",
-      "task_icon": "Görev simgesi"
+      "task_icon": "Görev Simgesi"
     },
     "task": "Görev | Görevler"
   }
