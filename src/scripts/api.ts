@@ -1,6 +1,6 @@
 import { FRIEND_CODE_PATTERN } from "@/globals/constants.js"
 import type { GameObjectId } from "@/types/gameDataTypes.js"
-import ky from 'ky'
+import ky, { isHTTPError } from 'ky'
 import type { LTSEvents, MazeProgress, PriceHistoryType, SaveData, ShopEntry } from "./api.types.js"
 import { isDev } from "./common.js"
 
@@ -15,12 +15,20 @@ const LOCALHOST_API_DOMAIN = (() => {
 const api = ky.create({
     
     baseUrl: isDev() ? LOCALHOST_API_DOMAIN : API_DOMAIN,
-    retry: isDev() ? 1 : 0,
+    retry: isDev()
+        ? {
+            limit: 1,
+            shouldRetry: ({error}) => 
+                !isHTTPError(error) &&
+                ((error as {retryable?: boolean}).retryable === true ||
+                    error.message.includes('Network connection lost')),
+        }
+        : 0,
     hooks: {
         beforeRetry: [
             ({request, options, error, retryCount}) => {
                 if (retryCount && isDev()) {
-                    console.log('Retrying', error.message == "Failed to fetch")
+                    console.log('Retrying', error)
                     return new Request(
                         request.url.replace(LOCALHOST_API_DOMAIN, API_DOMAIN),
                         request,
