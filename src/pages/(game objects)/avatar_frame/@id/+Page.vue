@@ -23,17 +23,18 @@ import type { Data } from './+data';
 
 const pageContext = usePageContext()
 const data = useData<Data>()
+const rawPriceHistory = computed(() => data.priceHistory)
 const priceHistory = computed(() => {
-    if (!data.priceHistory) {
+    if (!rawPriceHistory.value) {
         return []
     }
     
-    return data.priceHistory.price_history.filter(item => !item.hidden)
+    return rawPriceHistory.value.price_history.filter(item => !item.hidden)
 })
 
 const avatar_frame = computed(() => data.avatar_frame)
 
-const basePrice = useBasePrice(avatar_frame, priceHistory)
+const basePrice = useBasePrice(avatar_frame, rawPriceHistory)
 
 const name = computed(() => {
     let name = translateName(avatar_frame.value).value
