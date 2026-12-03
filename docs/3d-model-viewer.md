@@ -225,7 +225,9 @@ The Node unit tests use small self-authored in-memory data and need no game asse
 pnpm test:model-viewer
 ```
 
-With the same real output selected above, check the referenced GLBs against the glTF format:
+To check a generated asset directory on demand, use the same path selected above.
+The validator checks each referenced GLB's byte size and SHA-256 against the
+catalogue before checking its glTF structure.
 
 ```sh
 pnpm test:model-viewer:glb "$MODEL_VIEWER_ASSETS"
@@ -341,6 +343,8 @@ structures plus small extras:
 - `atpNativeUVClock`: the reviewed native hair controller's initial value, speed
   and range. Its texture offset uses `KHR_texture_transform`; a shared runtime
   clock reproduces the native update and reset-at-maximum rule.
+- `atpNativeMane: 1`: the reviewed 11.6.0.2 ordinary hair program. ATP uses the
+  same phase for UV motion and vertex displacement before skinning.
 
 The viewer checks these records, hierarchy, node associations, track channels,
 STEP interpolation and sample times before rebinding tracks to model node UUIDs.
@@ -469,12 +473,11 @@ Full creator packages, recursive companions, general native event
 execution, task scenes and character-family action sorting are outside the viewer. One explicitly declared additional actor is supported as described above.
 Only the versioned parent EyeSet/SubObject/finite-emitter profile described here executes.
 Unknown events, unresolved event dependencies and eventful independent companions
-are rejected rather than silently rendered without their behavior. In addition to ordinary materials,
-game-data recognizes native horn and hair shaders by their declared shader
-and supported controller: the inactive horn surface is represented by an alpha mask, and hair uses
-the verified UV clock. Unknown shader/controller combinations still fail; this
-is not general native shader execution. Future formats require investigation and
-tests. Standard glTF validation cannot prove native-game visual equivalence.
+are rejected rather than silently rendered without their behavior. The inactive
+horn surface uses an alpha mask. Hair uses the verified UV clock, and the
+reviewed 11.6.0.2 program also displaces vertices before skinning. An unreviewed
+hair program keeps the existing UV path. Unsupported material or controller
+declarations still fail. Standard glTF validation checks format compliance.
 
 The focused unit tests use synthetic inputs for the core asset, animation and
 interaction contracts. Real-model visual review uses locally generated game-data
@@ -609,11 +612,10 @@ A shared nonzero skeleton root supports Blender import even when a part starts
 hidden. No converter-specific hold keys or coordinate-root baking are applied.
 
 This preserves supported native eye expressions and clip-specific eye changes.
-It does not synthesize random/procedural blinking, particles, scripted events or
-native shader/UV clocks. Those effects remain preview features. Companion skeletal
-motion uses the same native sampling path as pony clips. Blender imports the
-standard clips as Actions with stashed NLA tracks; users choose the actions to
-play on each armature independently.
+Real-time hair deformation and UV motion, procedural blinking, particles and
+scripted events are preview features. Companion skeletal motion uses the same
+native sampling path as pony clips. Blender imports the standard clips as Actions
+with stashed NLA tracks. Users choose which actions to play on each armature.
 Original textures, genuine transparency and KHR_materials_unlit are retained without
 converting unlit surfaces to emissive PBR materials for a particular importer.
 Single-sided materials, including inverted hull outlines, require the importing
@@ -669,14 +671,13 @@ network or mobile performance guarantees.
 
 ### Skin weights
 
-The viewer uses standard `JOINTS_0` and normalized `WEIGHTS_0` for CPU and GPU
-skinning, reusing game-data conversion and GLTFLoader's load-time normalization.
-The same loading path serves pony models, wardrobe bundles and additional actors.
-This avoids deformation artifacts from underweighted native vertices, including
-Coiffed's scarf and hind legs.
+The viewer uses standard `JOINTS_0` and normalized `WEIGHTS_0` for CPU skinning
+and ordinary GPU skinning. The shared glTF loading path uses GLTFLoader's
+normalization to avoid artifacts such as Coiffed's underweighted scarf and hind
+legs. Materials marked `atpNativeMane: 1` use `_NATIVE_JOINTS` and
+`_NATIVE_WEIGHTS` for the hair program's GPU skinning.
 
-Downloads retain the standard weights and, when present, the original
-`_NATIVE_JOINTS` / `_NATIVE_WEIGHTS` attributes. The custom pair does not override
-viewer skinning.
+Downloads retain standard skeletal animation and skinning data, including the
+original joint and weight attributes when present.
 The converter removes fully collapsed zero-weight triangles before export and
 rejects retained zero-weight vertices rather than inventing bone influences.

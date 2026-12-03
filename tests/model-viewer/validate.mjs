@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import validator from 'gltf-validator'
@@ -54,6 +55,8 @@ if (!references.size) throw new Error('No model or animation resources to valida
 const results = []
 for (const [key, ref] of references) {
     const bytes = await fs.readFile(path.join(root, key))
+    if (bytes.length !== ref.bytes) throw new Error(`File size mismatch: ${key}`)
+    if (createHash('sha256').update(bytes).digest('hex') !== ref.sha256) throw new Error(`SHA-256 mismatch: ${key}`)
     const report = await validator.validateBytes(bytes, { uri: key })
     results.push({ path: key, errors: report.issues.numErrors, warnings: report.issues.numWarnings, messages: report.issues.messages })
 }
