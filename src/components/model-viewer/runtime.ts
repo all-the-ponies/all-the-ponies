@@ -81,6 +81,7 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
     let initial: {target: THREE.Vector3, radius: number} | undefined
     let frameId = 0
     let lastTime: number | undefined
+    let lastManeTime: number | undefined
     let generation = 0
     let finished = false
     const modelAbort = new AbortController()
@@ -148,7 +149,13 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
         // the mixer's finished event, where it is still updating this frame.
         complete()
         additional?.update(delta)
-        materialClock?.update(delta)
+        if (materialClock?.animatedMane) {
+            // Seeking or replacing an action resets the mixer clock, not the mane.
+            materialClock.update(lastManeTime === undefined ? 0 : Math.min((time - lastManeTime) / 1000, .1))
+            lastManeTime = time
+        } else {
+            materialClock?.update(delta)
+        }
         if (eyes?.update(delta) && state.playing) mixer!.update(0)
         render()
         if (ticking()) resume()
@@ -166,7 +173,7 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
         resume()
     }
     function visibility() {
-        if (document.hidden) { cancelFrame(); gestures.clear() }
+        if (document.hidden) { cancelFrame(); lastManeTime = undefined; gestures.clear() }
         else { resume(); render() }
     }
     function fitDistance(radius: number, aspect: number) {
@@ -354,6 +361,7 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
         eyes = undefined
         wardrobe = undefined
         materialClock = undefined
+        lastManeTime = undefined
         mixer?.removeEventListener('finished', onFinished)
         mixer?.removeEventListener('loop', onLoop)
         if (model) { mixer?.uncacheRoot(model.scene); disposeGLTF(model); scene.remove(model.scene); model = undefined }

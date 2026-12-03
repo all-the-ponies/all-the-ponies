@@ -6,7 +6,7 @@ import ts from 'typescript'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { bindAnimation as bindNativeAnimation } from '../../src/components/model-viewer/animation'
-import { nativeTransparentSort } from '../../src/components/model-viewer/native-materials'
+import { nativeTransparentSort, nativeUVClock } from '../../src/components/model-viewer/native-materials'
 import { prepareWardrobe } from '../../src/components/model-viewer/wardrobe'
 import { nativeEventPlayback, nativeGestures, prepareNativeEyes as prepareEyes } from '../../src/components/model-viewer/interactions'
 
@@ -33,10 +33,27 @@ function model(name: string) {
     return { name, scene, bone, scenes: [scene], animations: [] }
 }
 
-function fixture(mode: 'normal' | 'static' | 'pending-child' | 'eventful' | 'pending-effects' | 'visibility' | 'overlap' | 'wardrobe' | 'pending-wardrobe' | 'failed-wardrobe' = 'normal', holdAnimation = false) {
+function fixture(mode: 'normal' | 'static' | 'pending-child' | 'eventful' | 'pending-effects' | 'visibility' | 'overlap' | 'wardrobe' | 'pending-wardrobe' | 'failed-wardrobe' | 'mane' = 'normal', holdAnimation = false) {
     const parent = model('parent')
     const child = model('child')
     const clothing = model('wardrobe')
+    if (mode === 'mane') {
+        const material = new THREE.MeshBasicMaterial({map: new THREE.Texture()})
+        material.map!.offset.y = .528
+        material.userData.atpNativeMane = 1
+        material.userData.atpNativeUVClock = {version: 1, initial: 1, speed: .5, min: -2, max: 2}
+        const shape = new THREE.BoxGeometry()
+        const count = shape.attributes.position.count * 4
+        const joints = new THREE.Uint16BufferAttribute(new Uint16Array(count), 4)
+        const weights = new THREE.Float32BufferAttribute(new Float32Array(count).fill(.25), 4)
+        shape.setAttribute('skinIndex', joints)
+        shape.setAttribute('skinWeight', weights)
+        shape.setAttribute('_native_joints', joints)
+        shape.setAttribute('_native_weights', weights)
+        const mesh = new THREE.SkinnedMesh(shape, material)
+        mesh.bind(new THREE.Skeleton([parent.bone]))
+        parent.scene.add(mesh)
+    }
     clothing.bone.position.set(1, 4, 2)
     const outfit = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial())
     clothing.scene.add(outfit)
@@ -173,7 +190,7 @@ function fixture(mode: 'normal' | 'static' | 'pending-child' | 'eventful' | 'pen
         jointObjects(value: typeof parent) { return new Map([[1, value.bone]]) },
         applyNativeDepth() {},
         nativeTransparentSort,
-        nativeUVClock() { return { active: false, update() {}, snapshot() { return undefined } } },
+        nativeUVClock,
         nativeEventPlayback, nativeGestures,
         prepareWardrobe,
         async prepareNativeEyes() {
@@ -245,6 +262,32 @@ function fixture(mode: 'normal' | 'static' | 'pending-child' | 'eventful' | 'pen
         },
     }
 }
+
+test('active mane phase advances during action switching, loading and the return to rest', async () => {
+    const f = fixture('mane', true)
+    try {
+        await f.viewer.ready
+        const phase = () => f.viewer.snapshot().nativeMaterial.clock
+        assert.deepEqual(f.viewer.snapshot().nativeMaterial.offsets, [.528])
+        f.tick(100)
+        await f.viewer.play(f.animation)
+        const pending = f.viewer.play(f.secondAnimation)
+        f.tick(140)
+        assert.ok(Math.abs(phase() - 1.02) < 1e-8)
+        f.completeAnimation()
+        await pending
+        f.tick(180)
+        assert.ok(Math.abs(phase() - 1.04) < 1e-8)
+        f.viewer.seek(1)
+        assert.equal(f.viewer.snapshot().playing, false)
+        f.tick(220)
+        assert.ok(Math.abs(phase() - 1.06) < 1e-8)
+        f.hidden(true)
+        f.hidden(false)
+        f.tick(5000)
+        assert.ok(Math.abs(phase() - 1.06) < 1e-8)
+    } finally { f.close() }
+})
 
 test('opening view sees the right flank of a forward-facing glTF model', async () => {
     const f = fixture()
