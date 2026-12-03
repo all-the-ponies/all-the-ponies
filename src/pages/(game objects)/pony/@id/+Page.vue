@@ -41,19 +41,20 @@ const pageContext = usePageContext()
 const saveStore = useSaveStore()
 
 const data = useData<Data>()
+const rawPriceHistory = computed(() => data.priceHistory)
 const priceHistory = computed(() => {
-    if (!data.priceHistory) {
+    if (!rawPriceHistory.value) {
         return []
     }
     
-    return data.priceHistory.price_history.filter(item => !item.hidden)
+    return rawPriceHistory.value.price_history.filter(item => !item.hidden)
 })
 
 const filteredPriceHistory = useArrayFilter(priceHistory, (item) => item.price.base.currency !== 'Lotto')
 
 const pony = computed(() => data.pony)
 
-const basePrice = useBasePrice(pony, priceHistory)
+const basePrice = useBasePrice(pony, rawPriceHistory)
 
 const stars = computed({
   get() {

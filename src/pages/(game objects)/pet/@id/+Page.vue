@@ -23,17 +23,18 @@ import ModelViewerLauncher from '@/components/model-viewer/ModelViewerLauncher.v
 
 const pageContext = usePageContext()
 const data = useData<Data>()
+const rawPriceHistory = computed(() => data.priceHistory)
 const priceHistory = computed(() => {
-    if (!data.priceHistory) {
+    if (!rawPriceHistory.value) {
         return []
     }
     
-    return data.priceHistory.price_history.filter(item => !item.hidden)
+    return rawPriceHistory.value.price_history.filter(item => !item.hidden)
 })
 
 const pet = computed(() => data.pet)
 
-const basePrice = useBasePrice(pet, priceHistory)
+const basePrice = useBasePrice(pet, rawPriceHistory)
 
 const name = computed(() => {
     let name = translateName(pet.value).value

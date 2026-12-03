@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type PriceHistoryEntry } from '@/scripts/api.types'
+import { type PriceHistoryEntry, type ShopPrice } from '@/scripts/api.types'
 import { notNullIsh } from '@/scripts/common'
 import gameData, { getObject } from '@/scripts/gameData'
 import type { GameObjectId } from '@/types/gameDataTypes'
@@ -72,8 +72,8 @@ const shownColumns = computed(() => {
 })
 
 function formatDateRange(start: string, end: string) {
-    let startDate = new Date(`${start}T07:00Z`)
-    let endDate = new Date(`${end}T07:00Z`)
+    let startDate = start ? new Date(start) : new Date()
+    let endDate = end ? new Date(end) : new Date()
 
     const today = new Date()
 
@@ -100,6 +100,13 @@ function formatDateRange(start: string, end: string) {
     })
 }
 
+function getCurrency(price: ShopPrice) {
+    if (price.currency == 'BossEvent') {
+        return 'Consumable_Blitz_Currency'
+    }
+    return price.currency
+}
+
 </script>
 
 <template>
@@ -122,7 +129,7 @@ function formatDateRange(start: string, end: string) {
                                 {{ $t('price_history.message.whats_hot') }}
                             </TableCell>
                             <TableCell v-else>
-                                <CurrencyImage :object="entry.price.sale?.currency ?? entry.price.base?.currency">
+                                <CurrencyImage :object="getCurrency(entry.price.sale?.currency ? entry.price.sale : entry.price.base)">
                                     {{ entry.price.sale?.price ?? entry.price.base?.price }}
                                 </CurrencyImage>
                                 <span v-if="notNullIsh(entry.price.sale.price)">
@@ -137,7 +144,7 @@ function formatDateRange(start: string, end: string) {
                             </TableCell>
                             <TableCell v-if="shownColumns.royal">
                                 <template v-if="notNullIsh(entry.price.royal?.price)">
-                                    <CurrencyImage :object="entry.price.royal?.currency">
+                                    <CurrencyImage :object="getCurrency(entry.price.royal)">
                                         {{ entry.price.royal?.price }}
                                     </CurrencyImage>
                                     ({{

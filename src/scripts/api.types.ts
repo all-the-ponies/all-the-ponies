@@ -111,6 +111,7 @@ export interface PriceHistoryEntry {
 }
 
 export interface PriceHistoryType {
+    base_price: ShopPrice,
     id: GameObjectId,
     price_history: PriceHistoryEntry[],
 }
