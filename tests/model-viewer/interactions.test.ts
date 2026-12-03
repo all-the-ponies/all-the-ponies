@@ -223,6 +223,11 @@ for (const indexed of [true, false]) {
         const camera = new OrthographicCamera(-3, 3, 3, -3, .1, 100)
         camera.position.z = 10
         const canvas = {getBoundingClientRect: () => ({left: 0, top: 0, width: 100, height: 100})} as HTMLCanvasElement
+        if (indexed) {
+            mesh.computeBoundingBox()
+            mesh.computeBoundingSphere()
+        }
+        const renderBounds = [mesh.boundingBox?.clone() ?? null, mesh.boundingSphere?.clone() ?? null]
         const visited = new Set<number>()
         const vertexPosition = mesh.getVertexPosition.bind(mesh)
         t.mock.method(mesh, 'getVertexPosition', (index: number, target: Vector3) => {
@@ -232,6 +237,7 @@ for (const indexed of [true, false]) {
         try {
             assert.equal(hitsModel(model, camera, canvas, {clientX: 50, clientY: 50}), true)
             assert.deepEqual([...visited].sort((a, b) => a - b), [0, 1, 2], 'unused wardrobe vertices must not be skinned')
+            assert.deepEqual([mesh.boundingBox, mesh.boundingSphere], renderBounds, 'picking must preserve render bounds')
             bone.position.x = 2
             assert.equal(hitsModel(model, camera, canvas, {clientX: 50, clientY: 50}), false)
             assert.equal(hitsModel(model, camera, canvas, {clientX: 80, clientY: 50}), true)

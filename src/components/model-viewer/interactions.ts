@@ -193,19 +193,33 @@ export function hitsModel(model: GLTF, camera: Camera, canvas: HTMLCanvasElement
     const meshes: Mesh[] = []
     model.scene.traverseVisible(object => {
         if (!(object instanceof Mesh)) return
-        if (object instanceof SkinnedMesh) updateSkinnedBounds(object)
         meshes.push(object)
     })
     const ray = new Raycaster()
     ray.setFromCamera(new Vector2((event.clientX - rect.left) / rect.width * 2 - 1,
         1 - (event.clientY - rect.top) / rect.height * 2), camera)
-    return ray.intersectObjects(meshes, false).length > 0
+    return meshes.some(mesh => hitsMesh(ray, mesh))
+}
+
+function hitsMesh(ray: Raycaster, mesh: Mesh) {
+    if (!(mesh instanceof SkinnedMesh)) return ray.intersectObject(mesh, false).length > 0
+
+    // Three also uses the mesh's render sphere to sort transparent draws.
+    const {boundingBox, boundingSphere} = mesh
+    const box = skinnedHitBox(mesh)
+    mesh.boundingBox = box
+    mesh.boundingSphere = box.getBoundingSphere(new Sphere())
+    try {
+        return ray.intersectObject(mesh, false).length > 0
+    } finally {
+        mesh.boundingBox = boundingBox
+        mesh.boundingSphere = boundingSphere
+    }
 }
 
 // Wardrobe meshes share position buffers; only their indexed vertices belong to these bounds.
-function updateSkinnedBounds(mesh: SkinnedMesh) {
-    const box = mesh.boundingBox ??= new Box3()
-    box.makeEmpty()
+function skinnedHitBox(mesh: SkinnedMesh) {
+    const box = new Box3()
     const point = new Vector3()
     const indices = mesh.geometry.index
     const used = new Set<number>()
@@ -213,7 +227,7 @@ function updateSkinnedBounds(mesh: SkinnedMesh) {
         used.add(indices ? indices.getX(i) : i)
     }
     for (const index of used) box.expandByPoint(mesh.getVertexPosition(index, point))
-    box.getBoundingSphere(mesh.boundingSphere ??= new Sphere())
+    return box
 }
 
 /** Book uses signed horizontal displacement modulo one turn. Four releases
