@@ -90,7 +90,7 @@ export function useGameObjects(lazy: boolean = false) {
     })
 }
 export function useGroupQuests() {
-    return computedAsync(() => {
+    return computed(() => {
         return getGroupQuests()
     })
 }
