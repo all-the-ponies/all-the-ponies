@@ -289,9 +289,19 @@
       }
     },
     "stats": {
+      "bit_ponies": "Ponis de Bits",
+      "bit_shops": "Tinda de Bits",
       "critters": "Criaturas",
-      "stars": "Estrellas",
+      "gem_ponies": "Ponis de Gemas",
+      "pro_ponies": "Ponis Pro",
+      "stars": "{count} de estrellas",
       "wh_collections": "Colecciones Novedosas"
+    },
+    "stats_alt": {
+      "bit_ponies": "Ponis de Bits"
+    },
+    "stats_info": {
+      "transformable": "Ponis con formas alternativas"
     },
     "title": "Inventario"
   },
