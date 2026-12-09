@@ -82,20 +82,9 @@ export const CATEGORIES: Partial<Record<CategoryName, {
     },
 }
 
-export const PLURAL_CATEGORY_MAP: Record<string, CategoryName> = {
-    ponies: 'pony',
-    houses: 'house',
-    shops: 'shop',
-    decor: 'decor',
-    avatars: 'avatar',
-    avatar_frames: 'avatar_frame',
-    backgrounds: 'background',
-    background_frames: 'background_frame',
-    cutie_marks: 'cutie_mark',
-    pets: 'pet',
-    costumes: 'costume',
-    tokens: 'token',
-}
+export const PLURAL_CATEGORY_MAP: Record<string, CategoryName> = Object.fromEntries(
+  Object.entries(CATEGORIES).map(([id, info]) => [info.plural, id])
+)
 
 export const SortFunctions: Partial<Record<'common' | CategoryName, {[keys: string]: SortFunctionType}>> = {
     common: {
