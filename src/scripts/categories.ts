@@ -68,6 +68,18 @@ export const CATEGORIES: Partial<Record<CategoryName, {
       string: 'game_object.costume.costume',
       plural: 'costumes'
     },
+    theme: {
+      string: 'game_object.theme.theme',
+      plural: 'themes',
+    },
+    path: {
+      string: 'game_object.path.path',
+      plural: 'paths',
+    },
+    booster: {
+      string: 'game_object.booster.booster',
+      plural: 'boosters',
+    },
 }
 
 export const PLURAL_CATEGORY_MAP: Record<string, CategoryName> = {

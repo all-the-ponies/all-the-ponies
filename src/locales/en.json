@@ -234,6 +234,15 @@
     },
     "token": {
       "token": "Token | Tokens"
+    },
+    "theme": {
+      "theme": "Theme | Themes"
+    },
+    "path": {
+      "path": "Path | Paths"
+    },
+    "booster": {
+      "booster": "Booster | Boosters"
     }
   },
   "group_quests": {
