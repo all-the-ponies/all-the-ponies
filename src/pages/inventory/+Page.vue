@@ -109,6 +109,10 @@ const filterFunctions = computed(() => {
         if (['pony', 'shop'].includes(category.value) && 'notOwned' in functions) {
             delete functions.notOwned
         }
+
+        if (['pony', 'shop'].includes(category.value) && 'owned' in functions) {
+            delete functions.owned
+        }
     }
 
     return functions

@@ -121,6 +121,7 @@
     "pony": {
       "critters": "Critters",
       "gem_pony": "Gem Ponies",
+      "owned": "Owned",
       "not_owned": "Not owned",
       "npc": "NPC",
       "playable": "Playable",
@@ -560,6 +561,9 @@
     "game_order": "Game Order",
     "relevance": "Relevance",
     "reverse": "Reverse",
+    "pony": {
+      "stars": "Stars"
+    },
     "shop": {
       "production": "Production rate",
       "xp_rate": "XP rate"

@@ -106,6 +106,16 @@ export const SortFunctions: Partial<Record<'common' | CategoryName, {[keys: stri
             }
         }
     },
+
+    pony: {
+      stars: {
+        name: 'sorting.pony.stars',
+        check(a: PonyType, b: PonyType) {
+          const saveManager = getSaveManager()
+          return (saveManager.ponies[a.id]?.level || 0) - (saveManager.ponies[b.id]?.level || 0)
+        }
+      }
+    },
     
     shop: {
       production: {
@@ -258,6 +268,14 @@ export const FilterFunctions: Partial<Record<'common' | CategoryName, {[keys: st
         quest: {
             name: "filter.pony.quest",
             check(gameObject: PonyType) {return gameObject.tags.includes('quest')},
+        },
+        owned: {
+          name: 'filter.pony.owned',
+          check(gameObject: PonyType) {
+            return getSaveManager().hasPony(gameObject.id)
+          },
+          include: ['playable'],
+          client: true,
         },
         notOwned: {
           name: 'filter.pony.not_owned',
