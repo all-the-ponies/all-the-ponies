@@ -61,7 +61,7 @@ const fortuneShopData = computed(() => getFortuneShopData(pet.value.id))
                         <img src="@/assets/images/ui/icons/minecart-icon.png" alt="Minecart bonus">
                         +{{ $n(pet.minecart_bonus / 100, {style: 'percent'}) }}
                         <img src="@/assets/images/ui/icons/quest-book.png" alt="Quest bonus">
-                        -{{ $n(pet.minecart_bonus / 100, {style: 'percent'}) }}
+                        -{{ $n(pet.task_bonus / 100, {style: 'percent'}) }}
                     </div>
                 </template>
                 <template #info>
