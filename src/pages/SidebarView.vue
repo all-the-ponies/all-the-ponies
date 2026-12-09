@@ -65,6 +65,7 @@ function toggleSidebar(e: Event) {
                                 <SidebarLink href="/search/background_frames/">{{ $t('game_object.profile_decorations.background_frame.background_frame', 2) }}</SidebarLink>
                                 <SidebarLink href="/search/cutie_marks/">{{ $t('game_object.profile_decorations.cutie_mark.cutie_mark', 2) }}</SidebarLink>
                             </SidebarSubmenu>
+                            <SidebarLink href="/search/themes/">{{ $t('game_object.theme.theme', 2) }}</SidebarLink>
                             <SidebarLink href="/search/tokens/">{{ $t('game_object.token.token', 2) }}</SidebarLink>
                             <SidebarLink href="/search/collections/">{{ $t('collection.collection', 2) }}</SidebarLink>
                         </SidebarSubmenu>

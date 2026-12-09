@@ -236,7 +236,8 @@
       "token": "Token | Tokens"
     },
     "theme": {
-      "theme": "Theme | Themes"
+      "theme": "Theme | Themes",
+      "shop_bonus": "Shop Bonus"
     },
     "path": {
       "path": "Path | Paths"

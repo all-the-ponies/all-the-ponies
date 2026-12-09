@@ -318,6 +318,7 @@ export interface ThemeType extends Omit<GenericObjectType, 'category'> {
     season: string,
     shop_bonus: number,
     quest: string,
+    music: string,
     texture_suffix: string,
 }
 
