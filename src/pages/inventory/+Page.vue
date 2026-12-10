@@ -74,6 +74,10 @@ const gameObjects = computed(() => {
             return [...saveStore.backgroundFrames]
         case 'cutie_mark':
             return [...saveStore.cutieMarks]
+        case 'path':
+            return [...saveStore.paths]
+        case 'theme':
+            return [...saveStore.themes]
     }
 })
 
@@ -252,6 +256,8 @@ const itemGap = useRem(.3)
                             <option value="background">{{ $t('game_object.profile_decorations.background.background', 2) }}</option>
                             <option value="background_frame">{{ $t('game_object.profile_decorations.background_frame.background_frame', 2) }}</option>
                             <option value="cutie_mark">{{ $t('game_object.profile_decorations.cutie_mark.cutie_mark', 2) }}</option>
+                            <option value="theme">{{ $t('game_object.theme.theme', 2) }}</option>
+                            <option value="path">{{ $t('game_object.path.path', 2) }}</option>
                         </select>
                     </template>
                     <template #empty>
