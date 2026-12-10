@@ -50,9 +50,9 @@ const fortuneShopData = computed(() => getFortuneShopData(theme.value?.id))
     <Config :title="name" description=""></Config>
 
     <div>
-        <back-button fallback="/search/avatar_frames" />
+        <back-button fallback="/search/themes" />
         <div v-if="theme === null">
-            Decor {{ pageContext.routeParams.id }} not found
+            Theme {{ pageContext.routeParams.id }} not found
         </div>
         <template v-else>
             <ObjectPage :gameObject="theme">

@@ -50,9 +50,9 @@ const fortuneShopData = computed(() => getFortuneShopData(path.value?.id))
     <Config :title="name" description=""></Config>
 
     <div>
-        <back-button fallback="/search/avatar_frames" />
+        <back-button fallback="/search/paths" />
         <div v-if="path === null">
-            Decor {{ pageContext.routeParams.id }} not found
+            Path {{ pageContext.routeParams.id }} not found
         </div>
         <template v-else>
             <ObjectPage :gameObject="path">
