@@ -97,7 +97,7 @@ export function setI18nLanguage(i18n: I18n['global'], locale: string) {
 }
 
 export async function loadLocaleMessages(i18n: I18n['global'], locale: string) {
-  if (!(locale in loadedLanguages)) {
+  if (!loadedLanguages.includes(locale)) {
     // load locale messages with dynamic import
     let messages
     try {
