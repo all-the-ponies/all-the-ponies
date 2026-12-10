@@ -403,7 +403,7 @@ watch(
             </label>
             
             <button
-                v-if="(props.filters && Object.keys(props.filters).length)"
+                v-if="(props.filters && Object.values(props.filters).filter(filter => !filter.hidden).length)"
                 @click="filterDialog.open()"
                 id="filter-button"
                 class="search-option button button-blue"
@@ -411,7 +411,7 @@ watch(
                 <img src="@/assets/images/ui/filter.svg" alt="">
             </button>
             <button
-                v-if="(props.sorters && Object.keys(props.sorters).length)"
+                v-if="(props.sorters && Object.values(props.sorters).filter(sorter => !sorter.hidden).length)"
                 @click="sortDialog.open()"
                 id="sort-button"
                 class="button button-blue"
