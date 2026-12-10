@@ -56,8 +56,10 @@ const fortuneShopData = computed(() => getFortuneShopData(theme.value?.id))
         </div>
         <template v-else>
             <ObjectPage :gameObject="theme">
+                <template #image-right>
+                    <InventoryAddButton :gameObject="theme.id"></InventoryAddButton>
+                </template>
                 <template #image-right-bottom>
-                    <!-- <InventoryAddButton :gameObject="theme.id"></InventoryAddButton> -->
                     <img v-if="theme.quest" src="@/assets/images/ui/icons/themes/theme-quest.png" alt="Quest bonus">
                     <img v-if="theme.music" src="@/assets/images/ui/icons/themes/theme-music.png" alt="Quest bonus">
                 </template>

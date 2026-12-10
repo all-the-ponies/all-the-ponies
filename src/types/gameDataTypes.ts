@@ -327,6 +327,7 @@ export interface PathType extends Omit<GenericObjectType, 'category'> {
     location: Location,
     sprite: string,
     is_eraser: boolean,
+    permit_id: string,
 }
 
 export interface BoosterType extends Omit<GenericObjectType, 'category'> {

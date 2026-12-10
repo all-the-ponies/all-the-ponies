@@ -49,6 +49,8 @@ export interface SaveData {
         cutie_marks: string[],
         critters: Record<GameObjectId, number>,
         tokens: Record<GameObjectId, number>,
+        paths: string[],
+        themes: string[],
     },
 }
 

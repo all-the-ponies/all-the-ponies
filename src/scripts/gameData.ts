@@ -208,6 +208,15 @@ export function getObject<T extends CategoryName>(
     return null
 }
 
+export function permitToPath(permitId: string) {
+    const game_objects = getGameObjects()
+    if (!game_objects) {
+        return
+    }
+    return Object.values(game_objects.path.objects)
+            .find(path => path.permit_id == permitId)?.id
+}
+
 export function getFortuneShopData(id: GameObjectId): FortuneShopItem | null {
     const fs = getFortuneShop()
     if (!fs) return null

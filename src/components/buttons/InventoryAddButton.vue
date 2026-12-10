@@ -33,6 +33,10 @@ const owned = computed(() => {
             return saveStore.backgroundFrames.has(gameObject.value.id)
         case 'cutie_mark':
             return saveStore.cutieMarks.has(gameObject.value.id)
+        case 'path':
+            return saveStore.paths.has(gameObject.value.id)
+        case 'theme':
+            return saveStore.themes.has(gameObject.value.id)
     }
 })
 
@@ -68,6 +72,12 @@ function toggleOwned(event: Event) {
             case 'cutie_mark':
                 saveStore.cutieMarks.delete(gameObject.value.id)
                 break
+            case 'path':
+                saveStore.paths.delete(gameObject.value.id)
+                break
+            case 'theme':
+                saveStore.themes.delete(gameObject.value.id)
+                break
         }
     } else {
         switch (gameObject.value?.category) {
@@ -97,6 +107,12 @@ function toggleOwned(event: Event) {
                 break
             case 'cutie_mark':
                 saveStore.cutieMarks.add(gameObject.value.id)
+                break
+            case 'path':
+                saveStore.paths.add(gameObject.value.id)
+                break
+            case 'theme':
+                saveStore.themes.add(gameObject.value.id)
                 break
         }
     }

@@ -3,7 +3,7 @@ import api from "@/scripts/api"
 import type { PlayerStatName } from "@/types/gameDataTypes"
 import { notNullIsh } from "@/scripts/common"
 import { extendedDeserialize, extendedSerialize } from "@/scripts/extendedSerialize"
-import { getCollection, getCollectionData, getGameObjects, getMazePony, getObject } from "@/scripts/gameData"
+import { getCollection, getCollectionData, getGameObjects, getMazePony, getObject, permitToPath } from "@/scripts/gameData"
 import type { TDateISO } from "@/types/date"
 import type { CollectionType, GameObject, GameObjectId } from "@/types/gameDataTypes"
 import type { MazePonyType } from '@/types/mazeDataTypes'
@@ -76,6 +76,8 @@ function createBaseSave() {
         notes: {} as Record<GameObjectId, string>,
         critters: {} as Record<GameObjectId, number>,
         tokens: {} as Record<GameObjectId, number>,
+        paths: new Set<GameObjectId>(),
+        themes: new Set<GameObjectId>(),
 
         mazeProgress: createBaseMazeProgress()
     }
@@ -416,6 +418,10 @@ export const useSaveStore = defineStore('save', {
             newSave.backgrounds = new Set(saveData.inventory.backgrounds)
             newSave.backgroundFrames = new Set(saveData.inventory.background_frames)
             newSave.cutieMarks = new Set(saveData.inventory.cutie_marks)
+            newSave.paths = new Set(saveData.inventory.paths.map(
+                id => permitToPath(id) ?? id
+            ))
+            newSave.themes = new Set(saveData.inventory.themes)
 
             this.$state = {
                 ...newSave,
@@ -486,6 +492,14 @@ export const useSaveStore = defineStore('save', {
         {
             pick: ['avatars', 'avatarFrames', 'backgrounds', 'backgroundFrames', 'cutieMarks'],
             key: 'profile_decorations',
+            serializer: {
+                serialize: extendedSerialize,
+                deserialize: extendedDeserialize,
+            },
+        },
+        {
+            pick: ['paths', 'themes'],
+            key: 'extra_objects',
             serializer: {
                 serialize: extendedSerialize,
                 deserialize: extendedDeserialize,

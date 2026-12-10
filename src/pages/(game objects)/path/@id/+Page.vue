@@ -57,7 +57,7 @@ const fortuneShopData = computed(() => getFortuneShopData(path.value?.id))
         <template v-else>
             <ObjectPage :gameObject="path">
                 <template #image-right>
-                    <!-- <InventoryAddButton :gameObject="path.id"></InventoryAddButton> -->
+                    <InventoryAddButton :gameObject="path.id"></InventoryAddButton>
                 </template>
                 <template #info>
                     <table class="infobox">
