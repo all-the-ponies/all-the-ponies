@@ -22,7 +22,7 @@ export async function data(pageContext: PageContext): Promise<Data> {
     console.log('getting price history')
     let priceHistory: PriceHistoryType = null
     try {
-        priceHistory = await api.getPriceHistory(id)
+        priceHistory = await api.getPriceHistory(path.permit_id || id)
     } catch {
         priceHistory = null
     }
