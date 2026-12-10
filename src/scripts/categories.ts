@@ -1,7 +1,7 @@
 import { language } from "@/globals"
 import { useSaveStore } from "@/stores/saveManager"
 import type { Ref } from "vue"
-import type { CategoryName, DecorType, GameObject, Location, PonyType, ShopType, CostumeType, TranslatableString, HouseType } from "../types/gameDataTypes"
+import type { CategoryName, DecorType, GameObject, Location, PonyType, ShopType, CostumeType, TranslatableString, HouseType, PathType } from "../types/gameDataTypes"
 import { getObject, useGroupQuests, translateName, getTaskInfo } from "./gameData"
 import type { FilterFunctionType, SortFunctionType } from "@/types/searchTypes"
 
@@ -402,6 +402,15 @@ export const FilterFunctions: Partial<Record<'common' | CategoryName, {[keys: st
           check(gameObject: CostumeType) {return gameObject.tags?.includes('unused')},
       },
     },
+    path: {
+      default: {
+        hidden: true,
+        default: true,
+        check(gameObject: PathType) {
+          return !gameObject.is_eraser
+        }
+      }
+    }
 }
 
 export const LOCATIONS: Record<Location, {string: string}> = {
