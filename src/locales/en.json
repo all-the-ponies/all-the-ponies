@@ -243,7 +243,9 @@
       "path": "Path | Paths"
     },
     "booster": {
-      "booster": "Booster | Boosters"
+      "booster": "Booster | Boosters",
+      "multiplier": "Multiplier",
+      "duration": "Duration"
     }
   },
   "group_quests": {
