@@ -318,6 +318,7 @@ export interface ThemeType extends Omit<GenericObjectType, 'category'> {
     season: string,
     shop_bonus: number,
     quest: string,
+    music: string,
     texture_suffix: string,
 }
 
@@ -325,6 +326,8 @@ export interface PathType extends Omit<GenericObjectType, 'category'> {
     category: 'path',
     location: Location,
     sprite: string,
+    is_eraser: boolean,
+    permit_id: string,
 }
 
 export interface BoosterType extends Omit<GenericObjectType, 'category'> {

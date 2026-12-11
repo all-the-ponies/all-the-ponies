@@ -90,7 +90,7 @@ export function useGameObjects(lazy: boolean = false) {
     })
 }
 export function useGroupQuests() {
-    return computedAsync(() => {
+    return computed(() => {
         return getGroupQuests()
     })
 }
@@ -206,6 +206,15 @@ export function getObject<T extends CategoryName>(
         return objs[category as CategoryName]?.objects[id] as CategoryType<T>
     }
     return null
+}
+
+export function permitToPath(permitId: string) {
+    const game_objects = getGameObjects()
+    if (!game_objects) {
+        return
+    }
+    return Object.values(game_objects.path.objects)
+            .find(path => path.permit_id == permitId)?.id
 }
 
 export function getFortuneShopData(id: GameObjectId): FortuneShopItem | null {

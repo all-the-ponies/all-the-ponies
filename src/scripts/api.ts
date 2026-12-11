@@ -1,6 +1,6 @@
 import { FRIEND_CODE_PATTERN } from "@/globals/constants.js"
 import type { GameObjectId } from "@/types/gameDataTypes.js"
-import ky, { isHTTPError } from 'ky'
+import ky, { isHTTPError, isNetworkError } from 'ky'
 import type { LTSEvents, MazeProgress, PriceHistoryType, SaveData, ShopEntry } from "./api.types.js"
 import { isDev } from "./common.js"
 
@@ -19,9 +19,10 @@ const api = ky.create({
         ? {
             limit: 1,
             shouldRetry: ({error}) => 
-                !isHTTPError(error) &&
+                isNetworkError(error) ||
+                (!isHTTPError(error) &&
                 ((error as {retryable?: boolean}).retryable === true ||
-                    error.message.includes('Network connection lost')),
+                    error.message.includes('Network connection lost'))),
         }
         : 0,
     hooks: {

@@ -14,9 +14,9 @@ export function useBasePrice(
         //     return
         // }
 
-        if (!('price' in obj)) {
-            return
-        }
+        // if (!('price' in obj)) {
+        //     return
+        // }
 
         const result = {
             token: obj.price?.token,

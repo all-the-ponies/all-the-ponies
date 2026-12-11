@@ -219,6 +219,11 @@ a.title:hover {
     paint-order: stroke fill;
 }
 
+.body a:visited {
+    -webkit-text-stroke: 0.15rem white !important;
+    paint-order: stroke fill;
+}
+
 .portrait-container {
     position: relative;
     width: 4rem;

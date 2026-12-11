@@ -42,7 +42,9 @@ const canAdd = computed(() => [
     'avatar_frame',
     'background',
     'background_frame',
-    'cutie_mark'
+    'cutie_mark',
+    'theme',
+    'path',
 ].includes(gameObject.value?.category))
 
 const showProIcon = computed(() => {

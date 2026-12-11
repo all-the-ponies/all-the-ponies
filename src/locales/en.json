@@ -160,6 +160,7 @@
     "pony": {
       "critters": "Critters",
       "gem_pony": "Gem Ponies",
+      "owned": "Owned",
       "not_owned": "Not owned",
       "npc": "NPC",
       "playable": "Playable",
@@ -272,6 +273,18 @@
     },
     "token": {
       "token": "Token | Tokens"
+    },
+    "theme": {
+      "theme": "Theme | Themes",
+      "shop_bonus": "Shop Bonus"
+    },
+    "path": {
+      "path": "Path | Paths"
+    },
+    "booster": {
+      "booster": "Booster | Boosters",
+      "multiplier": "Multiplier",
+      "duration": "Duration"
     }
   },
   "group_quests": {
@@ -599,6 +612,9 @@
     "game_order": "Game Order",
     "relevance": "Relevance",
     "reverse": "Reverse",
+    "pony": {
+      "stars": "Stars"
+    },
     "shop": {
       "production": "Production rate",
       "xp_rate": "XP rate"

@@ -33,6 +33,7 @@ const image = computed(() => gameObject.value?.image?.main.path)
                     <div class="right-image-container">
                         <slot name="image-right"></slot>
                         <AddToListButton v-if="gameObject" :gameObject="gameObject?.id"></AddToListButton>
+                        <slot name="image-right-bottom"></slot>
                     </div>
                 </div>
                 <slot name="left-info"></slot>

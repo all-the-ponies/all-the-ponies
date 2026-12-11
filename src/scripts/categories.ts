@@ -1,7 +1,7 @@
 import { language } from "@/globals"
 import { useSaveStore } from "@/stores/saveManager"
 import type { Ref } from "vue"
-import type { CategoryName, DecorType, GameObject, Location, PonyType, ShopType, CostumeType, TranslatableString, HouseType } from "../types/gameDataTypes"
+import type { CategoryName, DecorType, GameObject, Location, PonyType, ShopType, CostumeType, TranslatableString, HouseType, PathType } from "../types/gameDataTypes"
 import { getObject, useGroupQuests, translateName, getTaskInfo } from "./gameData"
 import type { FilterFunctionType, SortFunctionType } from "@/types/searchTypes"
 
@@ -68,22 +68,23 @@ export const CATEGORIES: Partial<Record<CategoryName, {
       string: 'game_object.costume.costume',
       plural: 'costumes'
     },
+    theme: {
+      string: 'game_object.theme.theme',
+      plural: 'themes',
+    },
+    path: {
+      string: 'game_object.path.path',
+      plural: 'paths',
+    },
+    booster: {
+      string: 'game_object.booster.booster',
+      plural: 'boosters',
+    },
 }
 
-export const PLURAL_CATEGORY_MAP: Record<string, CategoryName> = {
-    ponies: 'pony',
-    houses: 'house',
-    shops: 'shop',
-    decor: 'decor',
-    avatars: 'avatar',
-    avatar_frames: 'avatar_frame',
-    backgrounds: 'background',
-    background_frames: 'background_frame',
-    cutie_marks: 'cutie_mark',
-    pets: 'pet',
-    costumes: 'costume',
-    tokens: 'token',
-}
+export const PLURAL_CATEGORY_MAP: Record<string, CategoryName> = Object.fromEntries(
+  Object.entries(CATEGORIES).map(([id, info]) => [info.plural, id])
+)
 
 export const SortFunctions: Partial<Record<'common' | CategoryName, {[keys: string]: SortFunctionType}>> = {
     common: {
@@ -105,6 +106,16 @@ export const SortFunctions: Partial<Record<'common' | CategoryName, {[keys: stri
                 return new Intl.Collator(language.value.code).compare(name1, name2)
             }
         }
+    },
+
+    pony: {
+      stars: {
+        name: 'sorting.pony.stars',
+        check(a: PonyType, b: PonyType) {
+          const saveManager = getSaveManager()
+          return (saveManager.ponies[a.id]?.level || 0) - (saveManager.ponies[b.id]?.level || 0)
+        }
+      }
     },
     
     shop: {
@@ -259,6 +270,14 @@ export const FilterFunctions: Partial<Record<'common' | CategoryName, {[keys: st
             name: "filter.pony.quest",
             check(gameObject: PonyType) {return gameObject.tags.includes('quest')},
         },
+        owned: {
+          name: 'filter.pony.owned',
+          check(gameObject: PonyType) {
+            return getSaveManager().hasPony(gameObject.id)
+          },
+          include: ['playable'],
+          client: true,
+        },
         notOwned: {
           name: 'filter.pony.not_owned',
           check(gameObject: PonyType) {
@@ -383,6 +402,15 @@ export const FilterFunctions: Partial<Record<'common' | CategoryName, {[keys: st
           check(gameObject: CostumeType) {return gameObject.tags?.includes('unused')},
       },
     },
+    path: {
+      default: {
+        hidden: true,
+        default: true,
+        check(gameObject: PathType) {
+          return !gameObject.is_eraser
+        }
+      }
+    }
 }
 
 export const LOCATIONS: Record<Location, {string: string}> = {
