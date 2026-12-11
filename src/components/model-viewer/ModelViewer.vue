@@ -318,10 +318,11 @@ onBeforeUnmount(() => {
     --wardrobe-header-height: 2.35rem;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(8rem, 11rem);
-    grid-template-rows: var(--model-height) auto;
+    grid-template-rows: minmax(9rem, 1fr);
     gap: var(--model-gap);
     width: 100%;
     max-width: 100%;
+    height: 100%;
 }
 .model-host {
     position: relative;
@@ -696,7 +697,6 @@ onBeforeUnmount(() => {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: minmax(8rem, 1fr) minmax(0, max-content);
         grid-auto-rows: max-content;
-        height: 100%;
     }
     .model-viewer:has(.model-actions.expanded):has(.model-wardrobe[open]) {
         --wardrobe-height: 25dvh;

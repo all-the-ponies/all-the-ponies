@@ -11,6 +11,7 @@ import { resolveModel, type ModelRef } from './assets';
 const props = defineProps<{identity: string, name: string}>()
 const { t } = useI18n()
 const touchControls = useMediaQuery('(pointer: coarse)')
+const narrowScreen = useMediaQuery('(max-width: 640px)')
 const controlActions = ['rotate', 'pan', 'zoom'] as const
 const ModelViewer = defineAsyncComponent({
     loader: () => import('./ModelViewer.vue'),
@@ -70,7 +71,8 @@ async function loadModel() {
         >3D</button>
         <DialogComponent ref="model-dialog" :title="props.name" @close="close">
             <template #title-action>
-                <InfoButton class="controls-help" placement="bottom" center-on-screen :label="t('model_viewer.controls.title')">
+                <InfoButton class="controls-help" :placement="narrowScreen ? 'bottom' : 'bottom-start'"
+                    :center-on-screen="narrowScreen" :label="t('model_viewer.controls.title')">
                     <template #icon><img class="controls-help-icon" src="@/assets/images/ui/icons/info-icon.png" alt=""></template>
                     <div class="controls-guide" dir="auto" role="group" :aria-label="t('model_viewer.controls.title')" tabindex="0">
                         <strong>{{ t('model_viewer.controls.title') }}</strong>
@@ -106,12 +108,10 @@ async function loadModel() {
     outline: none;
 }
 .model-viewer-frame {
-    --model-height: min(36dvh, 19rem);
     --model-gap: .5rem;
     position: relative;
-    width: min(40rem, calc(95dvw - 1.3rem));
+    height: 100%;
     max-width: 100%;
-    min-height: calc(var(--model-height) + var(--model-gap));
 }
 .model-viewer-frame :deep(.loading) {
     inset: 0;
@@ -179,7 +179,7 @@ async function loadModel() {
     flex-direction: column;
     width: min(19rem, calc(100vw - 2rem));
     max-width: none;
-    max-height: var(--popover-available-height);
+    max-height: var(--popover-available-height, calc(100dvh - 5rem));
 }
 .controls-guide { overflow-y: auto; }
 .controls-guide dl {
@@ -215,12 +215,28 @@ async function loadModel() {
 :global(.dialog:has(.model-viewer-frame):focus) {
     outline: none;
 }
+@media (min-width: 641px) {
+    /* Safari 18 does not apply the shared dialog:open flex layout. */
+    :global(.dialog[open]:has(.model-viewer-frame)) {
+        display: flex;
+        width: min(calc(94dvh + 8rem), 95dvw);
+        height: 94dvh;
+    }
+    :global(.dialog:has(.model-viewer-frame) .dialog-header) {
+        width: 100%;
+        max-width: none;
+        padding-inline: 2.5rem;
+    }
+    .controls-help {
+        position: absolute;
+        left: 0;
+    }
+}
 @media (max-width: 640px) {
     .model-viewer-frame {
         --model-gap: .35rem;
         width: calc(95dvw - .8rem);
         height: calc(100dvh - 4rem);
-        min-height: 0;
     }
     :global(.dialog:has(.model-viewer-frame)) {
         padding: .1rem .4rem .4rem;
@@ -233,9 +249,6 @@ async function loadModel() {
     }
 }
 @media (max-height: 500px) {
-    .model-viewer-frame {
-        --model-height: 40dvh;
-    }
     :global(.dialog:has(.model-viewer-frame) .dialog-header) {
         font-size: 1.1rem;
     }
