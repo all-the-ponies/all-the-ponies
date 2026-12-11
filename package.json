@@ -18,6 +18,7 @@
   "dependencies": {
     "@cloudflare/vite-plugin": "^1.68.0",
     "@floating-ui/vue": "^2.0.1",
+    "@jsquash/webp": "1.5.0",
     "@nozbe/microfuzz": "^1.0.0",
     "@vikejs/hono": "^0.4.1",
     "@vueuse/core": "^15.0.0",

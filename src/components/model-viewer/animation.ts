@@ -65,6 +65,64 @@ export async function loadActor(ref: AssetRef, signal: AbortSignal): Promise<Act
     catch (error) { disposeGLTF(model); throw error }
 }
 
+// The ordinary trot and walk profiles reuse their shortest moving stop for
+// the zero-distance slot. The separate end_0 / end0 clips are not in those slots.
+const straightMapRoutes = [
+    {start: 'gen_trot_start', loop: 'gen_trot', stops: [
+        'gen_trot_end_20', 'gen_trot_end_40', 'gen_trot_end_60', 'gen_trot_end_80',
+        'derp_trot_end_0', 'derp_trot_end_20', 'derp_trot_end_40', 'derp_trot_end_60', 'derp_trot_end_80',
+    ]},
+    {start: 'gen_walk_start', loop: 'gen_walk', stops: [
+        'gen_walk_end13', 'gen_walk_end26', 'gen_walk_end39', 'gen_walk_end52',
+    ]},
+    {start: 'gen_fly_start', loop: 'gen_flying', stops: [
+        'gen_flying_end_0', 'gen_flying_end_20', 'gen_flying_end_40', 'gen_flying_end_60', 'gen_flying_end_80',
+        'derp_flying_end_0', 'derp_flying_end_20', 'derp_flying_end_40', 'derp_flying_end_60', 'derp_flying_end_80',
+    ]},
+    {start: 'granny_walk_start', loop: 'granny_walk', stops: [
+        'granny_walk_end_0', 'granny_walk_end_18', 'granny_walk_end_36',
+    ]},
+]
+
+function straightMapTransition(from: string | undefined, to: string | undefined) {
+    return to !== undefined && straightMapRoutes.some(route =>
+        (from === route.start || from === route.loop) && (to === route.loop || route.stops.includes(to)))
+}
+
+// Only the ground position is shared between independently authored clips.
+export function sequenceAnchor(model: ActorModel, ordinal: number, placement: Object3D) {
+    const root = model.joints[ordinal]
+    check(root, 'Unresolved native motion root')
+    const point = new Vector3()
+    let previousEnd: Vector3 | undefined
+    let previousId: string | undefined
+    let forwardZ: number | undefined
+    const advance = () => {
+        if (forwardZ === undefined) return
+        // Consume forward steps along the straight route, keeping lateral motion and height.
+        root.getWorldPosition(point)
+        if (point.z < forwardZ) placement.position.z += forwardZ - point.z
+        else forwardZ = point.z
+    }
+    return {
+        advance,
+        rememberEnd() {
+            advance()
+            previousEnd = root.getWorldPosition(previousEnd ?? new Vector3())
+        },
+        beginClip(id: string, nextId?: string) {
+            root.getWorldPosition(point)
+            if (previousEnd) {
+                placement.position.x += previousEnd.x - point.x
+                placement.position.z += previousEnd.z - point.z
+            }
+            const route = id === 'gen_fly_start' || straightMapTransition(previousId, id) || straightMapTransition(id, nextId)
+            forwardZ = route ? (previousEnd?.z ?? point.z) : undefined
+            previousId = id
+        },
+    }
+}
+
 /** v1 retains packed quaternion lengths: normalizing each key before NLERP
  * changes the native result. Interpolate model-space poses, then derive locals.
  * All tracks in one bound clip share this work for a given mixer time. */

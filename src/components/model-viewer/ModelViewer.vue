@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, shallowRef, useId, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, shallowRef, useId, useTemplateRef, watch, watchPostEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { ModelRef } from './assets';
+import type { AnimationRef, ModelRef } from './assets';
 import { buildAnimationMenu } from './animation-menu';
-import { allSelected, toggleSelection } from './download-selection';
+import { allSelected, selectionSeconds, toggleSelection, toggleWebPAnimation } from './download-selection';
+import { playAnimationPreview, type AnimationPreview } from './animation-preview';
+import { maxWebPSeconds, turntableSeconds, webpFrameCount } from './webp-timing';
 import AnimationSelectionButton from './AnimationSelectionButton.vue';
 import CostumeBonus from '../CostumeBonus.vue';
 import Loading from '../Loading.vue';
@@ -25,25 +27,82 @@ const animationPanelId = useId()
 const narrowScreen = useMediaQuery('(max-width: 640px)')
 const selectedAnimations = shallowRef(new Set<string>())
 const allAnimationIds = computed(() => props.model.animations.map(animation => animation.id))
-const exportMode = shallowRef(false)
+const exportMode = shallowRef<'glb' | 'webp'>()
 const downloadEntry = useTemplateRef('download-entry')
+const webpEntry = useTemplateRef('webp-entry')
+const exportButton = useTemplateRef('export-button')
+const webpQueue = shallowRef<AnimationRef[]>([])
+const webpOrder = computed(() => new Map(webpQueue.value.map((animation, index) => [animation.id, index + 1])))
+const turntable = computed(() => !webpQueue.value.length && state.autoRotate)
+const webpDuration = computed(() => turntable.value ? turntableSeconds : selectionSeconds(webpQueue.value))
+const totalFrames = computed(() => webpFrameCount(webpDuration.value))
+const webpResult = shallowRef<{blob: Blob, preview: AnimationPreview}>()
+const previewCanvas = useTemplateRef('webp-canvas')
+watchPostEffect(onCleanup => {
+    if (previewCanvas.value && webpResult.value) {
+        onCleanup(playAnimationPreview(previewCanvas.value, webpResult.value.preview, error => {
+            exportError.value = error.message
+        }))
+    }
+})
 const exporting = shallowRef(false)
+const webpLocked = computed(() => exportMode.value === 'webp' && (exporting.value || !!webpResult.value))
 const exportProgress = shallowRef('')
+const webpProgress = useTemplateRef('webp-progress')
 const exportError = shallowRef('')
 let downloadAbort: AbortController | undefined
-const selected = (ids: string[]) => allSelected(selectedAnimations.value, ids)
 const toggle = (ids: string[]) => { selectedAnimations.value = toggleSelection(selectedAnimations.value, ids) }
-const selectionLabel = (ids: string[], name: string) => t(selected(ids) ? 'model_viewer.remove_export' : 'model_viewer.add_export', {name})
-async function leaveExportMode() {
+function groupSelection(ids: string[], name: string) {
+    const selected = allSelected(selectedAnimations.value, ids)
+    return {selected, label: t(selected ? 'model_viewer.remove_export' : 'model_viewer.add_export', {name})}
+}
+function toggleWebP(animation: AnimationRef) {
+    const next = toggleWebPAnimation(webpQueue.value, animation)
+    if (!next) {
+        exportError.value = t('model_viewer.webp_limit', {limit: maxWebPSeconds})
+        return
+    }
+    webpQueue.value = next
+    exportError.value = ''
+}
+function openExportMode(mode: 'glb' | 'webp') {
+    animationsOpen.value = true
+    if (mode === exportMode.value) return
+    selectedAnimations.value = new Set()
+    webpQueue.value = []
+    exportError.value = ''
+    exportMode.value = mode
+    if (mode === 'webp' && !(state.pose && !state.pose.playing && state.autoRotate)) {
+        const active = props.model.animations.find(animation => animation.id === state.activeAnimation)
+        if (active) toggleWebP(active)
+    }
+}
+function selectionButton(animation: AnimationRef) {
+    const order = webpOrder.value.get(animation.id)
+    const isSelected = exportMode.value === 'webp' ? !!order : selectedAnimations.value.has(animation.id)
+    const label = t(isSelected ? 'model_viewer.remove_export' : 'model_viewer.add_export', {name: animation.name})
+    return {selected: isSelected, order, label: order ? `${order}. ${label}` : label}
+}
+function toggleAnimation(animation: AnimationRef) {
+    if (exportMode.value === 'webp') toggleWebP(animation)
+    else toggle([animation.id])
+}
+async function closeExport(destination: 'selection' | 'viewer') {
+    const entry = exportMode.value === 'webp' ? webpEntry : downloadEntry
     downloadAbort?.abort()
     downloadAbort = undefined
     exporting.value = false
-    exportMode.value = false
-    selectedAnimations.value = new Set()
+    webpResult.value = undefined
     exportError.value = ''
     exportProgress.value = ''
+    if (destination === 'viewer') {
+        exportMode.value = undefined
+        webpQueue.value = []
+        selectedAnimations.value = new Set()
+    }
     await nextTick()
-    downloadEntry.value?.focus({preventScroll: true})
+    const focusTarget = destination === 'selection' ? exportButton.value : entry.value
+    focusTarget?.focus({preventScroll: true})
 }
 function saveFile(blob: Blob, extension: string) {
     const url = URL.createObjectURL(blob)
@@ -115,8 +174,14 @@ async function download() {
     downloadAbort = request
     exporting.value = true
     exportError.value = ''
-    exportProgress.value = t('model_viewer.preparing_download')
     try {
+        if (exportMode.value === 'webp') {
+            const result = await controller.exportWebP(webpQueue.value, request.signal, showWebPProgress)
+            request.signal.throwIfAborted()
+            webpResult.value = result
+            return
+        }
+        exportProgress.value = t('model_viewer.preparing_download')
         const source = controller.downloadSource()
         const animations = props.model.animations.filter(animation => selectedAnimations.value.has(animation.id))
         const { downloadModel } = await import('./download')
@@ -125,12 +190,28 @@ async function download() {
             props.model.additionalActor)
         request.signal.throwIfAborted()
         saveFile(new Blob([bytes], {type: 'model/gltf-binary'}), '.glb')
-        void leaveExportMode()
+        void closeExport('viewer')
     } catch (error) {
         if (!request.signal.aborted) exportError.value = `${t('info_card.error')}: ${error instanceof Error ? error.message : String(error)}`
     } finally {
-        if (downloadAbort === request) { exporting.value = false; exportProgress.value = ''; downloadAbort = undefined }
+        if (downloadAbort === request) {
+            exporting.value = false
+            exportProgress.value = ''
+            if (!webpResult.value) downloadAbort = undefined
+        }
     }
+}
+function showWebPProgress(completed: number, total: number) {
+    // Update the counter without rerendering the entire action list on each frame.
+    const output = webpProgress.value
+    if (!output) return
+    output.textContent = t('model_viewer.webp_frame_progress', {completed, total}, {missingWarn: false, fallbackWarn: false})
+    output.setAttribute('aria-valuenow', String(completed))
+}
+function downloadWebP() {
+    if (!webpResult.value) return
+    saveFile(webpResult.value.blob, '.webp')
+    void closeExport('viewer')
 }
 const host = useTemplateRef('model-host')
 const state = reactive<ViewerState>({ready: false, loading: true, playing: false, free: false, autoRotate: false, activeAnimation: '', error: ''})
@@ -224,11 +305,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="model-viewer" :class="{'export-selecting': exportMode}" :aria-busy="state.loading">
-        <div class="model-host" ref="model-host">
+    <div class="model-viewer" :class="{'export-selecting': exportMode, 'glb-selecting': exportMode === 'glb'}" :aria-busy="state.loading">
+        <div class="model-host" ref="model-host" :inert="exportMode === 'webp' && exporting">
             <Loading v-if="!state.ready" role="status" :aria-label="t('model_viewer.loading')" />
             <Teleport :to="props.controlsTarget ?? 'body'" :disabled="!props.controlsTarget || !narrowScreen">
-            <div class="preview-tools">
+            <div class="preview-tools" :inert="webpLocked">
             <button
                 class="preview-control rotation button-circle button-blue"
                 :disabled="!state.ready"
@@ -257,25 +338,26 @@ onBeforeUnmount(() => {
             </button>
             </div>
             </Teleport>
-            <div class="export-tools">
+            <div class="export-tools" :inert="webpLocked">
                 <button ref="camera-button" class="preview-control screenshot button-circle button-blue"
                     :disabled="!state.ready || capturing" :aria-label="t('model_viewer.screenshot')" :title="t('model_viewer.screenshot')"
                     @click="screenshot">
                     <img src="@/assets/images/ui/icons/screenshot.png" alt="">
                 </button>
-                <button class="preview-control record-animation button-circle button-blue" disabled
-                    :aria-label="t('model_viewer.export_animation')" :title="t('model_viewer.export_animation')">
+                <button ref="webp-entry" class="preview-control record-animation button-circle button-blue"
+                    :disabled="!state.ready || exporting" :aria-pressed="exportMode === 'webp'"
+                    :aria-label="t('model_viewer.export_animation')" :title="t('model_viewer.export_animation')" @click="openExportMode('webp')">
                     <img src="@/assets/images/ui/icons/animation.png" alt="">
                 </button>
                 <button ref="download-entry" class="preview-control download-entry button-circle button-blue"
-                    :disabled="!state.ready || exporting" :aria-pressed="exportMode"
+                    :disabled="!state.ready || exporting" :aria-pressed="exportMode === 'glb'"
                     :aria-label="t('model_viewer.choose_export')" :title="t('model_viewer.choose_export')"
-                    @click="exportMode = true; animationsOpen = true">
+                    @click="openExportMode('glb')">
                     <img class="download-icon" src="@/assets/images/ui/icons/download-icon.png" alt="">
                     <span v-if="selectedAnimations.size" class="export-count button-circle button-red" aria-hidden="true">{{ selectedAnimations.size }}</span>
                 </button>
             </div>
-            <div v-if="state.pose" class="pose-strip">
+            <div v-if="state.pose" class="pose-strip" :inert="webpLocked">
                 <button class="resume-motion button-circle button-blue" :aria-label="playbackLabel"
                     :title="playbackLabel" @click="controller?.togglePhotoPlayback()">
                     <svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor">
@@ -294,31 +376,33 @@ onBeforeUnmount(() => {
                 </div>
             </div>
             <div ref="photo-preview" class="photo-preview" aria-hidden="true"></div>
+            <div v-if="webpResult" class="webp-preview">
+                <canvas ref="webp-canvas" role="img" :aria-label="t('model_viewer.preview')"></canvas>
+            </div>
         </div>
         <div class="model-panels">
         <div class="model-actions" :class="{expanded: animationsOpen}">
-            <button class="animation-header" :aria-expanded="animationsOpen" :aria-controls="animationPanelId"
+            <button class="animation-header" :aria-expanded="animationsOpen" :aria-controls="animationPanelId" :disabled="webpLocked"
                 @click="animationsOpen = !animationsOpen">
                 {{ t('model_viewer.animations') }}
             </button>
             <div class="animation-content" :id="animationPanelId">
-            <div v-if="exportMode" class="animation-select-all">
-                <AnimationSelectionButton :selected="selected(allAnimationIds)" :label="selectionLabel(allAnimationIds, t('model_viewer.select_all'))"
+            <div v-if="exportMode === 'glb'" class="animation-select-all">
+                <AnimationSelectionButton v-bind="groupSelection(allAnimationIds, t('model_viewer.select_all'))"
                     :disabled="!allAnimationIds.length" @toggle="toggle(allAnimationIds)" />
                 <span>{{ t('model_viewer.select_all') }}</span>
             </div>
-            <ul class="model-animations" :aria-label="t('model_viewer.animations')">
+            <ul class="model-animations" :aria-label="t('model_viewer.animations')" :inert="webpLocked">
                 <template v-for="entry in animationMenu" :key="entry.id">
                     <SidebarSubmenu v-if="entry.choices.length > 1" class="animation-group"
-                        :class="{preferred: entry.preferred, playing: entry.choices.some(choice => choice.animation.id === state.activeAnimation)}">
+                        :class="{preferred: entry.preferred, playing: entry.ids.includes(state.activeAnimation)}">
                         <template #prefix>
-                            <AnimationSelectionButton v-if="exportMode" class="group-selection" :selected="selected(entry.ids)"
-                                :label="selectionLabel(entry.ids, entry.name)"
+                            <AnimationSelectionButton v-if="exportMode === 'glb'" class="group-selection" v-bind="groupSelection(entry.ids, entry.name)"
                                 @toggle="toggle(entry.ids)" />
                         </template>
                         <template #title>{{ entry.name }}</template>
                         <SidebarItem v-for="choice in entry.choices" :key="choice.animation.id" class="animation-row">
-                            <AnimationSelectionButton v-if="exportMode" :selected="selected([choice.animation.id])" :label="selectionLabel([choice.animation.id], choice.animation.name)" @toggle="toggle([choice.animation.id])" />
+                            <AnimationSelectionButton v-if="exportMode" v-bind="selectionButton(choice.animation)" @toggle="toggleAnimation(choice.animation)" />
                             <button class="animation-choice" :title="choice.animation.name"
                                 :disabled="!state.ready" :class="{preferred: choice.preferred}"
                                 :aria-pressed="state.activeAnimation === choice.animation.id"
@@ -326,7 +410,7 @@ onBeforeUnmount(() => {
                         </SidebarItem>
                     </SidebarSubmenu>
                     <SidebarItem v-else class="animation-row">
-                        <AnimationSelectionButton v-if="exportMode" :selected="selected([entry.choices[0].animation.id])" :label="selectionLabel([entry.choices[0].animation.id], entry.name)" @toggle="toggle([entry.choices[0].animation.id])" />
+                        <AnimationSelectionButton v-if="exportMode" v-bind="selectionButton(entry.choices[0].animation)" @toggle="toggleAnimation(entry.choices[0].animation)" />
                         <button class="animation-choice" :title="entry.name"
                             :disabled="!state.ready" :class="{preferred: entry.preferred}"
                             :aria-pressed="state.activeAnimation === entry.choices[0].animation.id"
@@ -334,15 +418,26 @@ onBeforeUnmount(() => {
                     </SidebarItem>
                 </template>
             </ul>
+            <small v-if="exportMode === 'webp' && !webpLocked" class="webp-duration">
+                {{ t('model_viewer.webp_duration', {seconds: Number(webpDuration.toFixed(2)), limit: maxWebPSeconds}) }}
+            </small>
             <div v-if="exportMode" class="export-actions">
-                <button class="button button-blue" :disabled="!state.ready || state.wardrobeLoading || exporting" @click="download">{{ t('common.export') }}</button>
-                <button class="button button-blue" @click="leaveExportMode">{{ t('button.cancel') }}</button>
+                <button v-if="webpResult" class="button button-blue webp-download" @click="downloadWebP">{{ t('model_viewer.webp_download') }}</button>
+                <button v-else ref="export-button" class="button button-blue" :class="{'webp-export': exportMode === 'webp'}"
+                    :disabled="!state.ready || state.wardrobeLoading || exporting || (exportMode === 'webp' && (state.loading || (!webpQueue.length && !turntable)))"
+                    @click="download">{{ t(exportMode === 'webp' ? 'model_viewer.preview' : 'common.export') }}</button>
+                <button class="button button-blue" :class="{'webp-cancel': exportMode === 'webp'}"
+                    @click="closeExport(webpLocked ? 'selection' : 'viewer')">{{ t('button.cancel') }}</button>
             </div>
-            <small v-if="exportMode && exporting" role="status">{{ exportProgress }}</small>
+            <small v-if="exportMode === 'webp' && exporting" ref="webp-progress" class="webp-progress"
+                role="progressbar" :aria-label="t('model_viewer.export_animation')" aria-valuemin="0" :aria-valuemax="totalFrames" aria-valuenow="0">
+                {{ t('model_viewer.webp_frame_progress', {completed: 0, total: totalFrames}) }}
+            </small>
+            <small v-else-if="exportMode && exporting" role="status">{{ exportProgress }}</small>
             <small v-if="exportMode && exportError" role="alert">{{ exportError }}</small>
             </div>
         </div>
-        <details v-if="props.model.wardrobe" class="model-wardrobe" :open="wardrobeOpen" @toggle="toggleWardrobe">
+        <details v-if="props.model.wardrobe" class="model-wardrobe" :open="wardrobeOpen" :inert="webpLocked" @toggle="toggleWardrobe">
             <summary class="wardrobe-header" :aria-disabled="!state.ready" @click="!state.ready && $event.preventDefault()">
                 <span class="wardrobe-label">{{ t('model_viewer.wardrobe') }}</span>
                 <strong v-if="wardrobeOpen && focusedOutfit" class="wardrobe-header-name" :title="focusedOutfit.name.value">{{ focusedOutfit.name.value }}</strong>
@@ -455,7 +550,8 @@ onBeforeUnmount(() => {
 }
 .auto-rotate { padding: 0; }
 .auto-rotate:active,
-.auto-rotate[aria-pressed="true"] {
+.auto-rotate[aria-pressed="true"],
+.record-animation[aria-pressed="true"] {
     background-image: linear-gradient(var(--bottom-color), var(--top-color));
 }
 /* The native crop has more transparent space below the arrows. */
@@ -558,7 +654,7 @@ onBeforeUnmount(() => {
     }
 }
 .photo-preview:empty { display: none; }
-.photo-preview {
+.photo-preview, .webp-preview {
     position: absolute;
     inset: 0;
     z-index: 3;
@@ -566,6 +662,7 @@ onBeforeUnmount(() => {
     border-radius: inherit;
     background: inherit;
 }
+.webp-preview canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
 .photo-preview :deep(img) {
     display: block;
     width: 100%;
@@ -645,9 +742,13 @@ onBeforeUnmount(() => {
 .export-selecting .animation-row { padding-inline-start: .25rem; }
 .animation-group { position: relative; }
 .group-selection { position: absolute; z-index: 1; left: .25rem; top: .1rem; }
-.export-selecting .animation-group :deep(.menu-title) { padding-inline-start: 1.5rem; min-height: 1.65rem; }
+.glb-selecting .animation-group :deep(.menu-title) { padding-inline-start: 1.5rem; min-height: 1.65rem; }
 .export-actions { display: flex; flex-wrap: wrap; gap: .3rem; }
 .export-actions .button { flex: 1 0 auto; margin: 0; font-size: .8rem; }
+.webp-progress {
+    font-size: min(.833em, .98rem);
+    white-space: nowrap;
+}
 .model-animations .animation-choice {
     display: block;
     width: 100%;

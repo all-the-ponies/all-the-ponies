@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AnimationClip, AnimationMixer, BooleanKeyframeTrack, BoxGeometry, Mesh, MeshBasicMaterial, BufferAttribute, InterpolateDiscrete, LoopOnce, Object3D, Quaternion, QuaternionKeyframeTrack, Scene, Vector3, VectorKeyframeTrack } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { bindAnimation, prepareActor } from '../../src/components/model-viewer/animation';
+import { bindAnimation, prepareActor, sequenceAnchor } from '../../src/components/model-viewer/animation';
 import { nativeEventPlayback, prepareNativeEyes } from '../../src/components/model-viewer/interactions';
 import type { AnimationRef } from '../../src/components/model-viewer/assets';
 
@@ -89,13 +89,14 @@ test('rejects a different rig even when the bone count is equal', async () => {
     await assert.rejects(bindAnimation(model.gltf, source.gltf, ref), /rig is incompatible/)
 })
 
-test('binding two skeletal clips reuses the installed actor joints', async () => {
+test('binding two skeletal clips and locating the motion root reuses the installed actor joints', async () => {
     const {model, source, ref} = fixture()
     let traversals = 0
     const traverse = model.gltf.scene.traverse.bind(model.gltf.scene)
     model.gltf.scene.traverse = callback => { traversals++; traverse(callback) }
     const first = await bindAnimation(model.gltf, source.gltf, ref)
     const second = await bindAnimation(model.gltf, fixture().source.gltf, {...ref, id: 'walk'})
+    sequenceAnchor(model.gltf, 0, model.gltf.scene)
     assert.equal(first.tracks[0].name, second.tracks[0].name)
     assert.equal(traversals, 0)
 })
@@ -343,4 +344,93 @@ test('empty Closed state retains EyeSet, blinking and restoration with real visi
     mixer.stopAllAction(); f.eyes.useVisibility(); f.eyes.reset()
     assert.equal(f.meshes[0].visible, true)
     mixer.uncacheRoot(f.model.gltf.scene)
+})
+
+for (const ordinal of [0, 1]) test(`multi-clip alignment follows declared joint ${ordinal} and preserves the incoming height and rotation`, () => {
+    const {model} = fixture()
+    const placement = new Object3D(), companion = new Object3D(), world = new Scene()
+    placement.add(model.gltf.scene, companion)
+    world.add(placement)
+    const anchor = sequenceAnchor(model.gltf, ordinal, placement)
+    const joint = model.nodes[1 + ordinal]!
+    joint.position.set(17, 7, 32)
+    anchor.rememberEnd()
+    joint.position.set(-5, 23, 8)
+    joint.rotation.y = .75
+    anchor.beginClip('another_action')
+    assert.deepEqual(joint.getWorldPosition(new Vector3()).toArray(), [17, 23, 32])
+    assert.equal(joint.rotation.y, .75)
+    assert.deepEqual(companion.getWorldPosition(new Vector3()).toArray(), [22, 0, 24])
+    joint.position.set(-9, 8, 12)
+    anchor.rememberEnd()
+    joint.position.set(10, -2, 20)
+    anchor.beginClip('another_action')
+    assert.deepEqual(joint.getWorldPosition(new Vector3()).toArray(), [13, -2, 36])
+    assert.deepEqual(companion.getWorldPosition(new Vector3()).toArray(), [3, 0, 16])
+})
+
+test('the straight map takeoff keeps its forward steps when the authored root returns', () => {
+    const {model} = fixture()
+    const placement = new Object3D(), joint = model.nodes[1]!
+    placement.position.z = 10
+    placement.add(model.gltf.scene)
+    const anchor = sequenceAnchor(model.gltf, 0, placement)
+    joint.position.z = 3
+    anchor.beginClip('gen_fly_start')
+    const sample = (x: number, y: number, z: number) => {
+        joint.position.set(x, y, z)
+        anchor.advance()
+        return joint.getWorldPosition(new Vector3()).toArray()
+    }
+    assert.deepEqual(sample(1, 2, 35), [1, 2, 45])
+    assert.deepEqual(sample(2, 7, 9), [2, 7, 45])
+    assert.deepEqual(sample(3, 5, 12), [3, 5, 48])
+
+    // The last native frame can fall between export samples.
+    joint.position.z = 3
+    anchor.rememberEnd()
+    joint.position.set(0, 0, -4)
+    anchor.beginClip('gen_flying_start_left_45')
+    assert.deepEqual(joint.getWorldPosition(new Vector3()).toArray(), [3, 0, 48])
+    assert.deepEqual(sample(-1, 4, -11), [2, 4, 41])
+})
+
+test('only consecutive straight map phases consume forward steps on both sides of the cut', () => {
+    function positions(first: string, second: string) {
+        const {model} = fixture()
+        const placement = new Object3D(), joint = model.nodes[1]!
+        placement.add(model.gltf.scene)
+        const anchor = sequenceAnchor(model.gltf, 0, placement)
+        function sample(z: number) {
+            joint.position.z = z
+            anchor.advance()
+            return joint.getWorldPosition(new Vector3()).z
+        }
+        anchor.beginClip(first, second)
+        sample(12)
+        const firstEnd = sample(3)
+        anchor.rememberEnd()
+        joint.position.z = 0
+        anchor.beginClip(second, 'dance')
+        sample(12)
+        const secondEnd = sample(3)
+        anchor.rememberEnd()
+        joint.position.z = 0
+        anchor.beginClip('dance')
+        return [firstEnd, secondEnd, sample(-4)]
+    }
+
+    for (const [first, second] of [
+        ['gen_walk_start', 'gen_walk'], ['gen_walk', 'gen_walk_end13'],
+        ['gen_flying', 'gen_flying_end_0'], ['gen_flying', 'derp_flying_end_0'],
+        ['gen_trot_start', 'gen_trot_end_20'], ['gen_trot', 'derp_trot_end_0'],
+        ['granny_walk', 'granny_walk_end_0'],
+    ] as const) assert.deepEqual(positions(first, second), [12, 24, 20], first + ' → ' + second)
+
+    for (const [first, second] of [
+        ['gen_fly', 'gen_flying_end_0'], ['gen_trot', 'gen_flying_end_0'],
+        ['gen_trot', 'gen_trot_end_0'], ['gen_walk', 'gen_walk_end0'],
+        ['gen_walk_start_left45', 'gen_walk'], ['gen_trot_end_60', 'gen_trot'],
+        ['granny_walk', 'granny_walk_end_20'], ['gen_trot', 'gen_trot_end_60_extra'],
+    ] as const) assert.deepEqual(positions(first, second), [3, 6, 2], first + ' → ' + second)
 })

@@ -9,6 +9,7 @@ import { createNativeEmitters } from './emitter';
 import { drawPoseStrip, lastFrame, visibleBounds } from './pose-strip';
 import { prepareWardrobe, type WardrobeProfile } from './wardrobe';
 import { loadBoundClip, startNativeClip } from './playback';
+import { turntableDegreesPerSecond } from './webp-timing';
 
 export type ViewerState = {
     ready: boolean,
@@ -51,6 +52,7 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
     }
     const viewport = new THREE.Vector2()
     let disposed = false
+    let exportSignal: AbortSignal | undefined
     let model: ActorModel | undefined
     let additional: AdditionalActor | undefined
     let wardrobe: ReturnType<typeof prepareWardrobe>
@@ -76,7 +78,7 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
     let eventPlayback: ReturnType<typeof nativeEventPlayback> | undefined
     const gestures = nativeGestures()
     const notify = () => changed({...state})
-    const render = () => { if (!disposed && model) { effects?.render(camera, host.clientHeight); renderer.render(scene, camera) } }
+    const render = () => { if (!disposed && !exportSignal && model) { effects?.render(camera, host.clientHeight); renderer.render(scene, camera) } }
 
     function cancelFrame() {
         cancelAnimationFrame(frameId)
@@ -132,7 +134,7 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
             // feed the same damped rotation as dragging, including its release.
             const seconds = (time - (lastOrbitTime ?? time)) / 1000
             lastOrbitTime = time
-            controls.rotateLeft(-THREE.MathUtils.degToRad(36) * seconds)
+            controls.rotateLeft(-THREE.MathUtils.degToRad(turntableDegreesPerSecond) * seconds)
         } else controls.update()
         panControls.update()
         if (state.pose && !state.pose.playing) {
@@ -163,7 +165,7 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
         else lastTime = undefined
     }
     function resume() {
-        if (!disposed && state.ready && !document.hidden && !frameId) {
+        if (!disposed && !exportSignal && state.ready && !document.hidden && !frameId) {
             frameId = requestAnimationFrame(frame)
         }
     }
@@ -554,6 +556,56 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
         render()
         canvas.toBlob(receive, 'image/png')
     }
+    async function exportWebP(animations: AnimationRef[], signal: AbortSignal, progress: (done: number, total: number) => void) {
+        if (!state.ready || state.loading || state.wardrobeLoading || !model) throw new Error('Model is not ready for export')
+        const view = camera.clone()
+        const target = controls.target.clone()
+        const autoRotate = state.autoRotate
+        const displayView = autoRotate || !animations.length ? camera.clone() : camera
+        const options = {
+            ref, view, target, neutralDistance: fitDistance(initial!.radius, 1), subject: model.scene,
+            autoRotate, scene, effects, outfit: wardrobe?.snapshot(), mane: materialClock?.snapshot(),
+            companion: additional?.phase(), blink: eyes?.snapshot(),
+            display(subject: THREE.Scene, particles: typeof effects, seconds: number) {
+                if (displayView !== camera) {
+                    displayView.copy(camera, false)
+                    displayView.position.sub(target).applyAxisAngle(displayView.up,
+                        THREE.MathUtils.degToRad(turntableDegreesPerSecond * seconds)).add(target)
+                    displayView.lookAt(target)
+                    displayView.updateMatrixWorld()
+                }
+                particles?.render(displayView, host.clientHeight)
+                renderer.render(subject, displayView)
+            },
+        }
+        const request = AbortSignal.any([signal, modelAbort.signal])
+        request.throwIfAborted()
+        exportSignal = request
+        const releasePet = additional?.holdPose()
+        canvas.inert = true
+        cancelFrame()
+        renderer.setTransparentSort(nativeTransparentSort(displayView))
+        function resumeViewer() {
+            request.removeEventListener('abort', resumeViewer)
+            if (exportSignal !== request) return
+            exportSignal = undefined
+            releasePet?.()
+            canvas.inert = false
+            renderer.setTransparentSort(nativeTransparentSort(camera))
+            lastOrbitTime = lastManeTime = undefined
+            render()
+            resume()
+        }
+        request.addEventListener('abort', resumeViewer, {once: true})
+        try {
+            const {renderWebP} = await import('./render-webp')
+            // The result covers the live canvas until the selection is reopened or downloaded.
+            return await renderWebP(options, animations, request, progress)
+        } catch (error) {
+            resumeViewer()
+            throw error
+        }
+    }
     function downloadSource() {
         if (!model || !state.ready || state.wardrobeLoading) throw new Error('Model is not ready for download')
         const json = model.parser.json
@@ -570,7 +622,7 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
         return {model, visible}
     }
     return {ready, play, seek, setLoop, replay, reset, setAutoRotate, setFree, dispose, snapshot, openWardrobe,
-        pauseForPhoto, togglePhotoPlayback, selectFrame, resumeFromPhoto, thumbnails, capturePNG, downloadSource,
+        pauseForPhoto, togglePhotoPlayback, selectFrame, resumeFromPhoto, thumbnails, capturePNG, exportWebP, downloadSource,
         get wardrobe() { return wardrobe?.profile },
         selectPart: (id: string) => changeWardrobe(value => value.selectPart(id)),
     }

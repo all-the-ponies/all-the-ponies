@@ -26,7 +26,7 @@ export function wardrobeSetOrder(sets: WardrobeProfile['sets'], pageSets: readon
 
 /** Called after hidden native nodes have joined the scene. Each wardrobe mesh
  * has one writer; eyes and animation SubObjects retain their own controllers. */
-export function prepareWardrobe(model: GLTF) {
+export function prepareWardrobe(model: GLTF, outfit?: Selection) {
     const json = model.parser.json
     const profile = json.extras?.atpWardrobe as WardrobeProfile | undefined
     if (profile === undefined) return undefined
@@ -76,10 +76,10 @@ export function prepareWardrobe(model: GLTF) {
         if (!meshOwners.has(mesh)) meshOwners.set(mesh, new Set())
         meshOwners.get(mesh)!.add(id)
     }
-    // Pony viewers enter this bundle at its default appearance. Keep a distinct
-    // snapshot: native repeat-selection/linked cleanup refer to entry state.
-    const defaults = {...profile.defaults}, entry = {...defaults}
-    const selected = {...entry}
+    // Repeat selection and LinkedPart cleanup restore the entry appearance,
+    // even when an export starts from the viewer's current mix.
+    const entry = {...profile.defaults}
+    const selected = {...(outfit ?? entry)}
     function apply() {
         for (const [mesh, owners] of meshOwners) mesh.visible = wardrobeSlots.some(slot => owners.has(selected[slot]))
     }
@@ -87,7 +87,7 @@ export function prepareWardrobe(model: GLTF) {
         const part = parts[id], old = parts[selected[part.slot]]
         if (old.linked) {
             const slot = parts[old.linked].slot
-            replace(entry[slot] === old.linked ? defaults[slot] : entry[slot])
+            replace(entry[slot])
         }
         selected[part.slot] = id
         if (part.linked) selected[parts[part.linked].slot] = part.linked

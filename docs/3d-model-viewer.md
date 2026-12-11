@@ -585,6 +585,59 @@ Its non-generic entries are promoted and marked in the menu without changing
 which clips are available.
 
 
+## Animated WebP export
+
+The export keeps the chosen viewing direction and samples the selected clips in
+order at 60 fps. It measures the visible pixels over the entire sequence, including
+companions, shader-driven hair and detached effects. It renders again at a density
+of about 512 pixels across the reference pose, extending the transparent canvas as
+needed for travel. Browser zoom and pan do not set the image resolution. Each
+lossless frame replaces the rectangle of changed pixels, including newly transparent
+ones. A frozen turntable keeps the selected pose and completes one revolution.
+
+The selection panel shows the combined duration against the 30-second limit.
+While the export is being prepared, the selected actions play in order in the
+viewer. A frozen turntable displays the selected pose rotating from the chosen
+view. The on-screen model advances through the same 60 Hz samples as the
+download and draws at up to 30 fps. Its own clock keeps it moving through the
+three export passes. The original pose stays available for framing and cancellation.
+
+The completed preview plays every other rendered frame on a transparent canvas
+at 30 fps. It selects frames by elapsed time and loops at the duration of the
+60 fps WebP. While the result is visible, the covered 3D canvas suspends rendering
+and input. Preview frames fit within 512 × 512 pixels. The download keeps the
+full export resolution and all 60 samples per second.
+Cancel during rendering or playback returns to the ordered selection and focuses
+Preview. The selected clips can then be edited or rendered again. Cancel from
+selection returns to the viewer.
+
+When the catalogue identifies the model's native motion root, each clip in a
+playlist starts at the preceding clip's final horizontal position. Vertical
+motion, joint poses and timing come from the original clips. Companions share
+the placement offset, and a princess reward stays where it appeared. Models
+without a resolved motion root keep each clip's authored starting position.
+
+For straight map travel, the 11.6.0o arm64 game library registers start,
+cruise and distance-specific stop clips in its world movement setup
+(`0x33cd8c`). Its route controller accepts positive steps (`0x83051c`).
+Playlists use that rule along glTF +Z for neighboring map clips. A straight
+start can lead into its cruise or stop, and a cruise can lead into its stop.
+The supported families are trot, walk, flight and Granny's walk. Derpy's stop
+variants pair with the ordinary trot or flight cruise. The ordinary trot and
+walk profiles use `gen_trot_end_20` and `gen_walk_end13` for their shortest
+stop. The return portion of a root track holds the forward distance already
+reached. A playlist's straight takeoff (`gen_fly_start`) also keeps its
+forward progress when followed by a freely selected action.
+
+The game picks directional starts using the angle to its next waypoint and
+steers the actor toward that waypoint (`0x33fb18`, `0x33fe3c`). A playlist
+has no waypoints, so directional clips keep their authored turn. Single clips
+keep their original trajectories. The aerial entrance path at `0x344678` issues
+`gen_fly_entance` and `gen_fly`, with `gen_fly_land` used for balloon landings.
+Luna's 11.6.0.2 `pony_type03_hair.csv` assigns both `gen_fly_start` and
+`gen_flying` the same first 14 native samples (2360–2373). Freely combining
+clips can repeat a movement or change pose at a cut.
+
 ## Client-side GLB download
 
 The circular download icon at the preview's bottom right enters a temporary export
