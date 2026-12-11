@@ -1,22 +1,22 @@
 import * as THREE from 'three'
-import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
-import { bindAnimation, jointObjects, rigMetadata } from './animation'
+import { bindAnimation, loadActor, type ActorModel } from './animation'
 import { disposeGLTF, loadGLB, type AdditionalActorRef } from './assets'
-import { applyNativeDepth } from './native-materials'
+import { prepareNativeDraw } from './native-materials'
 
 /** One native AdditionalObject actor, with its own rig and animation clock. */
-export async function loadAdditionalActor(ref: AdditionalActorRef, parent: GLTF, signal: AbortSignal,
-    wake: () => void, failed: (error: unknown) => void) {
-    const parentRig = rigMetadata(parent)
-    let root = jointObjects(parent, parentRig).get(parentRig.jointNodes[ref.parentRoot])
+export async function loadAdditionalActor(ref: AdditionalActorRef, parent: ActorModel, signal: AbortSignal,
+    wake: () => void, failed: (error: unknown) => void, initial?: {id: string, time: number}, random = Math.random) {
+    let root = parent.joints[ref.parentRoot]
     if (!root) throw new Error('Additional actor parent root is absent')
-    const model = await loadGLB(ref.model, signal)
+    const model = await loadActor(ref.model, signal)
     let disposed = false
     let request: AbortController | undefined
     let generation = 0
     let active = false
     let finished = false
     let currentId = ''
+    let action: THREE.AnimationAction | undefined
+    let held: Promise<void> | undefined
     let transitions = 0
     const clips = new Map<string, THREE.AnimationClip>()
     const mixer = new THREE.AnimationMixer(model.scene)
@@ -26,7 +26,6 @@ export async function loadAdditionalActor(ref: AdditionalActorRef, parent: GLTF,
     const restRoot = new THREE.Vector3()
     const point = new THREE.Vector3()
     function parentPosition(target: THREE.Vector3) {
-        parent.scene.updateMatrixWorld(true)
         root!.getWorldPosition(target)
         return parent.scene.worldToLocal(target)
     }
@@ -43,7 +42,7 @@ export async function loadAdditionalActor(ref: AdditionalActorRef, parent: GLTF,
     const onFinished = () => { finished = true }
     mixer.addEventListener('finished', onFinished)
 
-    async function start(index: number) {
+    async function start(index: number, time = 0) {
         const token = ++generation
         request?.abort()
         const abort = new AbortController()
@@ -61,12 +60,15 @@ export async function loadAdditionalActor(ref: AdditionalActorRef, parent: GLTF,
                 if (disposed || abort.signal.aborted || token !== generation) return
                 clips.set(animation.sha256, clip)
             }
+            // An in-flight GLB can finish while the turntable is rendering a frozen pet.
+            if (held) await held
             if (disposed || abort.signal.aborted || token !== generation) return
             signal.throwIfAborted()
             mixer.stopAllAction()
-            const action = mixer.clipAction(clip).reset().setLoop(THREE.LoopOnce, 1)
+            action = mixer.clipAction(clip).reset().setLoop(THREE.LoopOnce, 1)
             action.clampWhenFinished = true
             action.play()
+            action.time = time
             mixer.update(0)
             currentId = animation.id
             transitions++
@@ -95,13 +97,10 @@ export async function loadAdditionalActor(ref: AdditionalActorRef, parent: GLTF,
     signal.addEventListener('abort', dispose, { once: true })
     try {
         signal.throwIfAborted()
-        if (model.animations.length || rigMetadata(model).key !== ref.model.rigKey) {
-            throw new Error('Invalid additional actor model rig')
-        }
-        applyNativeDepth(model)
+        prepareNativeDraw(model)
         group.add(model.scene)
         place()
-        await start(0)
+        await start(initial ? ref.model.animations.findIndex(item => item.id === initial.id) : 0, initial?.time)
         signal.throwIfAborted()
     } catch (error) { dispose(); throw error }
 
@@ -110,9 +109,14 @@ export async function loadAdditionalActor(ref: AdditionalActorRef, parent: GLTF,
     }
     return {
         group, dispose, restart,
-        rebindParent(next: GLTF) {
-            const rig = rigMetadata(next)
-            const nextRoot = jointObjects(next, rig).get(rig.jointNodes[ref.parentRoot])
+        holdPose() {
+            let resume!: () => void
+            held = new Promise<void>(resolve => { resume = resolve })
+            return () => { held = undefined; resume() }
+        },
+        get root() { return root! },
+        rebindParent(next: ActorModel) {
+            const nextRoot = next.joints[ref.parentRoot]
             if (!nextRoot) throw new Error('Additional actor parent root is absent')
             parent = next
             root = nextRoot
@@ -121,14 +125,16 @@ export async function loadAdditionalActor(ref: AdditionalActorRef, parent: GLTF,
         },
         running: () => !disposed && active,
         place,
+        phase: () => currentId ? {id: currentId, time: action!.time} : undefined,
         update(delta: number) {
             if (!disposed && active) {
                 mixer.update(delta)
                 if (finished) {
                     // The entire unfiltered CSV index sequence was validated
                     // by game-data. Never pick from a filtered playable subset.
-                    const index = Math.floor(Math.random() * ref.model.animations.length)
-                    void start(index).catch(failed)
+                    const index = Math.floor(random() * ref.model.animations.length)
+                    place()
+                    return start(index).catch(failed)
                 }
             }
             if (!disposed) place()

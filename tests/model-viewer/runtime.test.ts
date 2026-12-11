@@ -5,8 +5,9 @@ import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { bindAnimation as bindNativeAnimation } from '../../src/components/model-viewer/animation'
+import { bindAnimation as bindNativeAnimation, prepareActor } from '../../src/components/model-viewer/animation'
 import { nativeTransparentSort, nativeUVClock } from '../../src/components/model-viewer/native-materials'
+import { lastFrame, visibleBounds } from '../../src/components/model-viewer/pose-strip'
 import { prepareWardrobe } from '../../src/components/model-viewer/wardrobe'
 import { nativeEventPlayback, nativeGestures, prepareNativeEyes as prepareEyes } from '../../src/components/model-viewer/interactions'
 
@@ -33,7 +34,7 @@ function model(name: string) {
     return { name, scene, bone, scenes: [scene], animations: [] }
 }
 
-function fixture(mode: 'normal' | 'static' | 'pending-child' | 'eventful' | 'pending-effects' | 'visibility' | 'overlap' | 'wardrobe' | 'pending-wardrobe' | 'failed-wardrobe' | 'mane' = 'normal', holdAnimation = false) {
+function fixture(mode: 'normal' | 'static' | 'pending-child' | 'pending-pet-clip' | 'eventful' | 'pending-effects' | 'visibility' | 'overlap' | 'wardrobe' | 'pending-wardrobe' | 'failed-wardrobe' | 'mane' = 'normal', holdAnimation = false, duration = 1) {
     const parent = model('parent')
     const child = model('child')
     const clothing = model('wardrobe')
@@ -117,8 +118,10 @@ function fixture(mode: 'normal' | 'static' | 'pending-child' | 'eventful' | 'pen
         addEventListener(name: string, listener: () => void) { listeners.set(name, listener) },
         removeEventListener(name: string) { listeners.delete(name) },
     }
+    let keydown!: (event: KeyboardEvent) => void
     const canvas = {tabIndex: 0, style: {}, clientWidth: 400, clientHeight: 300, getRootNode: () => document, ownerDocument: document,
-        addEventListener() {}, removeEventListener() {}, remove() {}}
+        addEventListener(name: string, handler: typeof keydown) { if (name === 'keydown') keydown = handler },
+        removeEventListener() {}, remove() {}}
     class Renderer {
         domElement = canvas
         setPixelRatio() {}
@@ -150,7 +153,9 @@ function fixture(mode: 'normal' | 'static' | 'pending-child' | 'eventful' | 'pen
     ]}})
     const secondAnimation = {...animation, id: 'other', name: 'Other'}
     const childAnimation = { id: 'idle', name: 'Idle', duration: 1, sha256: 'child-animation' }
-    const childRef = { rigKey: 'child-rig', animations: [childAnimation] }
+    const secondPetClip = {...childAnimation, id: 'fly', sha256: 'pet-fly'}
+    const childRef = { rigKey: 'child-rig', animations: mode === 'pending-pet-clip' ? [childAnimation, secondPetClip] : [childAnimation] }
+    let finishPetClip!: () => void
     const ref = {
         rigKey: 'parent-rig', animations: [animation, secondAnimation],
         wardrobe: {rigKey: 'parent-rig'},
@@ -162,6 +167,7 @@ function fixture(mode: 'normal' | 'static' | 'pending-child' | 'eventful' | 'pen
     async function loadGLB(asset: unknown, signal: AbortSignal) {
         signal.throwIfAborted()
         if (holdAnimation && asset === secondAnimation) await new Promise<void>(resolve => { completeAnimation = resolve })
+        if (asset === secondPetClip) await new Promise<void>(resolve => { finishPetClip = resolve })
         if (asset === ref) return parent
         if (asset === ref.wardrobe) {
             wardrobeRequested++
@@ -186,10 +192,13 @@ function fixture(mode: 'normal' | 'static' | 'pending-child' | 'eventful' | 'pen
         THREE: { ...THREE, WebGLRenderer: Renderer },
         loadGLB,
         disposeGLTF(value: { name: string }) { disposed.push(value.name) },
-        rigMetadata(value: unknown) { return { key: value === child ? childRef.rigKey : ref.rigKey, jointNodes: [1] } },
-        jointObjects(value: typeof parent) { return new Map([[1, value.bone]]) },
-        applyNativeDepth() {},
-        nativeTransparentSort,
+        async loadActor(asset: unknown, signal: AbortSignal) {
+            const value = await loadGLB(asset, signal) as typeof parent
+            if (mode === 'overlap' && value === parent) return prepareActor(value as any, 'a'.repeat(64))
+            return Object.assign(value, {joints: [value.bone]})
+        },
+        prepareNativeDraw() {},
+        nativeTransparentSort, lastFrame, visibleBounds,
         nativeUVClock,
         nativeEventPlayback, nativeGestures,
         prepareWardrobe,
@@ -215,7 +224,7 @@ function fixture(mode: 'normal' | 'static' | 'pending-child' | 'eventful' | 'pen
                 value !== child ? [3, 9, 5, 3, 9, 5] : [0, 0, 0, 1, 0, 0], THREE.InterpolateLinear)
             const tracks: THREE.KeyframeTrack[] = [track]
             if (mode === 'visibility' && value === parent) tracks.push(new THREE.BooleanKeyframeTrack(`${prop.uuid}.visible`, [0, .5], [selected.id === 'move', selected.id !== 'move']))
-            return Object.assign(new THREE.AnimationClip(value === parent ? 'Move' : 'Idle', 1, tracks), {
+            return Object.assign(new THREE.AnimationClip(value === parent ? 'Move' : 'Idle', duration, tracks), {
                 nativeFPS: 30, nativeEvents: mode !== 'eventful' || value === child ? [] : [
                     {frame: 0, type: 'EyeSet', state: 'Happy', enableBlink: false},
                     {frame: 1, type: 'EyeSet', state: 'Frown', enableBlink: false},
@@ -224,11 +233,18 @@ function fixture(mode: 'normal' | 'static' | 'pending-child' | 'eventful' | 'pen
             })
         },
     }
-    const additional = sourceModule('additional.ts', injected)
+    const playback = sourceModule('playback.ts', {...injected, LoopOnce: THREE.LoopOnce, LoopRepeat: THREE.LoopRepeat})
+    const additional = sourceModule('additional.ts', {...injected,
+        Math: mode === 'pending-pet-clip' ? Object.assign(Object.create(Math), {random: () => .9}) : Math})
+    let pet: ReturnType<typeof additional.loadAdditionalActor>
     const host = { clientWidth: 400, clientHeight: 300, appendChild() {} }
     let onResize!: () => void
+    let now = 0
+    const progress: number[] = []
     const runtime = sourceModule('runtime.ts', {
-        ...injected, ...additional, OrbitControls: Controls, document, devicePixelRatio: 1,
+        ...injected, ...playback, turntableDegreesPerSecond: 36,
+        async loadAdditionalActor(...args: unknown[]) { return pet = await additional.loadAdditionalActor(...args) },
+        performance: {now: () => now}, OrbitControls: Controls, document, devicePixelRatio: 1,
         ResizeObserver: class {
             constructor(callback: () => void) { onResize = callback }
             observe() {}
@@ -237,8 +253,9 @@ function fixture(mode: 'normal' | 'static' | 'pending-child' | 'eventful' | 'pen
         requestAnimationFrame(callback: FrameRequestCallback) { frames.set(++frameId, callback); return frameId },
         cancelAnimationFrame(id: number) { frames.delete(id) },
     })
-    const viewer = runtime.mountViewer(host, ref, (state: unknown) => changes.push(state))
+    const viewer = runtime.mountViewer(host, ref, (state: unknown) => changes.push(state), (frame: number) => progress.push(frame))
     return {
+        progress, get pet() { return pet }, finishPetClip: () => finishPetClip(), advance(ms: number) { now += ms },
         resize(width: number, height: number) { host.clientWidth = width; host.clientHeight = height; onResize() },
         completeAnimation: () => completeAnimation?.(),
         wardrobeRequested: () => wardrobeRequested, clothing, clothingMeshes,
@@ -247,6 +264,7 @@ function fixture(mode: 'normal' | 'static' | 'pending-child' | 'eventful' | 'pen
         childAborted: () => childAborted,
         eventLog, effectRequested: () => effectRequested, effectsDisposed: () => effectsDisposed,
         completeEffects: () => completeEffects(),
+        key(key: string) { keydown({key, preventDefault() {}} as KeyboardEvent) },
         tick(time: number) {
             assert.equal(frames.size, 1, 'the viewer must own exactly one animation frame')
             const [id, callback] = frames.entries().next().value!
@@ -286,6 +304,43 @@ test('active mane phase advances during action switching, loading and the return
         f.hidden(false)
         f.tick(5000)
         assert.ok(Math.abs(phase() - 1.06) < 1e-8)
+    } finally { f.close() }
+})
+
+test('switching directly out of a frozen photo does not advance the mane by the paused time', async () => {
+    const f = fixture('mane')
+    try {
+        await f.viewer.ready
+        await f.viewer.play(f.animation)
+        f.tick(100)
+        f.tick(140)
+        f.viewer.pauseForPhoto()
+        const frozen = f.viewer.snapshot().nativeMaterial.clock
+        f.tick(4000)
+        await f.viewer.play(f.secondAnimation)
+        f.tick(4100)
+        assert.equal(f.viewer.snapshot().nativeMaterial.clock, frozen)
+        f.tick(4140)
+        assert.ok(Math.abs(f.viewer.snapshot().nativeMaterial.clock - frozen - .02) < 1e-8)
+    } finally { f.close() }
+})
+
+test('a companion clip arriving while its pose is held is applied once after release', async () => {
+    const f = fixture('pending-pet-clip')
+    try {
+        await f.viewer.ready
+        for (let ms = 0; ms <= 1100; ms += 100) f.tick(ms)
+        assert.equal(f.pet.snapshot().loading, true)
+        const pose = f.child.bone.position.toArray()
+        const resume = f.pet.holdPose()
+        f.finishPetClip()
+        await new Promise(resolve => setImmediate(resolve))
+        assert.deepEqual(f.child.bone.position.toArray(), pose)
+        assert.equal(f.pet.snapshot().currentId, 'idle')
+        resume()
+        await new Promise(resolve => setImmediate(resolve))
+        assert.equal(f.pet.snapshot().currentId, 'fly')
+        assert.equal(f.pet.snapshot().transitions, 2)
     } finally { f.close() }
 })
 
@@ -676,4 +731,246 @@ test('clothing changes keep the current animation, native events and pending ani
         assert.equal(f.viewer.snapshot().activeAnimation, 'other')
         assert.equal(f.clothingMeshes[0].visible, true)
     } finally { f.completeAnimation(); f.close() }
+})
+
+test('auto rotation keeps the orbit axis through pan and playback and coasts like a drag', async () => {
+    const f = fixture('static')
+    try {
+        await f.viewer.ready
+        const home = f.viewer.snapshot()
+        assert.equal(home.autoRotate, false)
+        f.viewer.setAutoRotate(true)
+        f.tick(0)
+        f.panControls.pan(45, 12)
+        await f.viewer.play(f.animation)
+        for (let i = 1; i <= 30; i++) f.tick(i * 1000 / 60)
+        const moving = f.viewer.snapshot()
+        assert.ok(moving.playing && moving.autoRotate && moving.azimuth !== home.azimuth)
+        assert.deepEqual(moving.target, home.target)
+        assert.ok(f.panControls.target.lengthSq() > 0)
+        assert.ok(Math.abs(moving.polar - home.polar) < 1e-7)
+        assert.equal(moving.spins, 0)
+        f.viewer.setAutoRotate(false)
+        f.tick(517)
+        const first = f.viewer.snapshot().azimuth
+        f.tick(534)
+        const second = f.viewer.snapshot().azimuth
+        assert.ok(Math.abs(first - moving.azimuth) > .001)
+        assert.ok(Math.abs((second - first) / (first - moving.azimuth) - (1 - f.controls.dampingFactor)) < 1e-6)
+        for (let i = 1; f.frames.size && i <= 180; i++) f.tick(534 + i * 17)
+        assert.equal(f.frames.size, 0)
+        f.viewer.setAutoRotate(true)
+        f.tick(4000)
+        f.tick(4020)
+        f.viewer.reset()
+        assert.equal(f.viewer.snapshot().autoRotate, false)
+        assert.ok(Math.abs(f.viewer.snapshot().azimuth - home.azimuth) < 1e-7)
+    } finally { f.close() }
+})
+
+test('auto rotation turns toward the front at 36 degrees per second across refresh rates', async () => {
+    for (const fps of [30, 60, 120]) {
+        const f = fixture('static')
+        try {
+            await f.viewer.ready
+            f.viewer.setAutoRotate(true)
+            for (let i = 0; i <= 120; i++) f.tick(i * 1000 / fps)
+            const start = f.viewer.snapshot().azimuth
+            for (let i = 121; i <= 120 + fps; i++) f.tick(i * 1000 / fps)
+            const end = f.viewer.snapshot().azimuth
+            assert.ok(Math.abs(end - start - Math.PI / 5) < 1e-5)
+            f.hidden(true)
+            f.hidden(false)
+            f.tick(32000)
+            assert.ok(Math.abs(f.viewer.snapshot().azimuth - end) < .03)
+        } finally { f.close() }
+    }
+})
+
+test('PNG capture redraws the current pose before reading the canvas without advancing playback', async () => {
+    const f = fixture()
+    try {
+        await f.viewer.ready
+        await f.viewer.play(f.animation)
+        f.viewer.setAutoRotate(true)
+        f.tick(0)
+        f.tick(50)
+        const pose = f.viewer.snapshot()
+        const previous = f.renders.length
+        let captured = false
+        const canvas = f.controls.domElement as HTMLCanvasElement
+        canvas.toBlob = (callback: BlobCallback) => {
+            assert.equal(f.renders.length, previous + 1)
+            assert.deepEqual(f.renders.at(-1), f.renders.at(-2))
+            callback(new Blob([], {type: 'image/png'}))
+        }
+        f.viewer.capturePNG((image: Blob) => { captured = image.type === 'image/png' })
+        assert.ok(captured)
+        assert.deepEqual(f.viewer.snapshot(), pose)
+    } finally { f.close() }
+})
+
+test('photo selection freezes the exact pose and effects while the camera remains interactive', async () => {
+    const f = fixture('eventful')
+    try {
+        await f.viewer.ready
+        await f.viewer.play(f.animation)
+        f.tick(0)
+        f.tick(95)
+        f.viewer.pauseForPhoto()
+        const frozen = f.viewer.snapshot()
+        assert.deepEqual({...frozen.pose}, {frame: 2, last: 29, playing: false})
+        assert.equal(frozen.time, .095)
+        f.viewer.setAutoRotate(true)
+        f.controls.dollyIn(1.3)
+        f.panControls.pan(40, 10)
+        f.tick(200)
+        f.tick(300)
+        const moved = f.viewer.snapshot()
+        assert.notEqual(moved.azimuth, frozen.azimuth)
+        assert.notEqual(moved.distance, frozen.distance)
+        assert.ok(f.panControls.target.lengthSq() > 0)
+        assert.equal(moved.time, frozen.time)
+        assert.deepEqual(moved.effects, frozen.effects)
+        assert.deepEqual(moved.eyes, frozen.eyes)
+        f.viewer.selectFrame(29)
+        assert.equal(f.viewer.snapshot().time, 29 / 30)
+        assert.equal(f.viewer.snapshot().eyes.expression, 'Frown')
+        f.viewer.selectFrame(0)
+        assert.equal(f.viewer.snapshot().effects.effectAge, -1)
+        assert.equal(f.viewer.snapshot().eyes.expression, 'Happy')
+        f.viewer.resumeFromPhoto()
+        assert.equal(f.viewer.snapshot().pose, undefined)
+        f.tick(4000)
+        f.tick(4100)
+        assert.equal(f.viewer.snapshot().time, .1)
+    } finally { f.close() }
+})
+
+test('the last photo frame keeps its props and selection ends on reset or a new clip', async () => {
+    const f = fixture('visibility')
+    try {
+        await f.viewer.ready
+        await f.viewer.play(f.animation)
+        f.viewer.pauseForPhoto()
+        f.viewer.selectFrame(29)
+        assert.equal(f.prop.visible, false)
+        assert.equal(f.viewer.snapshot().pose.frame, 29)
+        f.viewer.setFree(true)
+        f.viewer.setFree(false)
+        assert.equal(f.viewer.snapshot().pose.frame, 29)
+        f.viewer.selectFrame(0)
+        assert.equal(f.prop.visible, true)
+        await f.viewer.play(f.secondAnimation)
+        assert.equal(f.viewer.snapshot().pose, undefined)
+        f.viewer.pauseForPhoto()
+        f.viewer.reset()
+        assert.equal(f.viewer.snapshot().pose, undefined)
+    } finally { f.close() }
+})
+
+test('vertical arrow nudges match horizontal steps only when tilt is unlocked', async () => {
+    const f = fixture('static')
+    try {
+        await f.viewer.ready
+        const home = f.viewer.snapshot()
+        f.key('ArrowUp')
+        assert.equal(f.viewer.snapshot().polar, home.polar)
+        f.viewer.setFree(true)
+        f.key('ArrowUp')
+        const up = f.viewer.snapshot().polar - home.polar
+        assert.ok(up > 0)
+        f.key('ArrowLeft')
+        assert.ok(Math.abs(f.viewer.snapshot().azimuth - home.azimuth - up) < 1e-7)
+        f.viewer.reset()
+        f.key('ArrowDown')
+        assert.ok(Math.abs(f.viewer.snapshot().polar - home.polar + up) < 1e-7)
+    } finally { f.close() }
+})
+
+test('photo playback follows the mixer across loops, pauses, scrubs and restores normal completion', async () => {
+    const f = fixture('eventful')
+    try {
+        await f.viewer.ready
+        await f.viewer.play(f.animation)
+        f.viewer.pauseForPhoto()
+        f.viewer.selectFrame(29)
+        f.viewer.togglePhotoPlayback()
+        f.tick(0)
+        f.tick(50)
+        assert.equal(f.viewer.snapshot().cycle, 1)
+        assert.ok(Math.abs(f.progress.at(-1)! - .5) < 1e-6)
+        assert.equal(f.viewer.snapshot().pose.playing, true)
+        f.viewer.togglePhotoPlayback()
+        const paused = f.viewer.snapshot()
+        assert.equal(paused.pose.playing, false)
+        f.viewer.setAutoRotate(true)
+        f.tick(100)
+        f.tick(150)
+        assert.equal(f.viewer.snapshot().time, paused.time)
+        assert.notEqual(f.viewer.snapshot().azimuth, paused.azimuth)
+        f.viewer.togglePhotoPlayback()
+        f.viewer.selectFrame(29)
+        assert.equal(f.viewer.snapshot().pose.playing, false)
+        f.viewer.resumeFromPhoto()
+        f.tick(250)
+        f.tick(350)
+        assert.equal(f.viewer.snapshot().playing, false)
+    } finally { f.close() }
+})
+
+test('a finished short action can be photographed at its last frame for three seconds', async () => {
+    const f = fixture('eventful')
+    try {
+        await f.viewer.ready
+        assert.equal(f.viewer.pauseForPhoto(), false)
+        await f.viewer.play(f.animation)
+        f.viewer.seek(1)
+        f.advance(2999)
+        assert.equal(f.viewer.pauseForPhoto(), true)
+        assert.equal(f.viewer.snapshot().pose.frame, 29)
+        assert.equal(f.viewer.snapshot().eyes.expression, 'Frown')
+        f.viewer.resumeFromPhoto()
+        f.viewer.seek(1)
+        f.advance(3001)
+        assert.equal(f.viewer.pauseForPhoto(), false)
+        assert.equal(f.viewer.snapshot().playing, false)
+        await f.viewer.play(f.animation)
+        f.viewer.seek(1)
+        f.viewer.reset()
+        assert.equal(f.viewer.pauseForPhoto(), false)
+    } finally { f.close() }
+})
+
+test('the photo grace period includes two seconds but excludes longer actions', async () => {
+    for (const duration of [2, 2.1]) {
+        const f = fixture('static', false, duration)
+        try {
+            await f.viewer.ready
+            await f.viewer.play(f.animation)
+            f.viewer.seek(duration)
+            assert.equal(f.viewer.pauseForPhoto(), duration === 2)
+        } finally { f.close() }
+    }
+})
+
+test('leaving a looping photo preview restores the original playback mode', async () => {
+    for (const repeat of [false, true]) {
+        const f = fixture('static')
+        try {
+            await f.viewer.ready
+            f.viewer.setLoop(repeat)
+            await f.viewer.play(f.animation)
+            f.viewer.pauseForPhoto()
+            f.viewer.selectFrame(29)
+            f.viewer.togglePhotoPlayback()
+            f.tick(0)
+            f.tick(100)
+            f.viewer.pauseForPhoto()
+            f.viewer.resumeFromPhoto()
+            for (let time = 200; time <= 1200; time += 100) f.tick(time)
+            assert.equal(f.viewer.snapshot().pose, undefined)
+            assert.equal(f.viewer.snapshot().playing, repeat)
+        } finally { f.close() }
+    }
 })

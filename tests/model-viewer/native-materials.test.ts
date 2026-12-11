@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { BoxGeometry, Float32BufferAttribute, Mesh, MeshBasicMaterial, NoColorSpace, Scene, ShaderLib, SkinnedMesh, SRGBColorSpace, Texture, Uint16BufferAttribute } from 'three'
-import { nativeUVClock, applyNativeDepth } from '../../src/components/model-viewer/native-materials'
+import { BoxGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, NoColorSpace, PerspectiveCamera, Scene, ShaderLib, SkinnedMesh, SRGBColorSpace, Texture, Uint16BufferAttribute } from 'three'
+import type { RenderItem } from 'three'
+import { nativeTransparentSort, nativeUVClock, prepareNativeDraw } from '../../src/components/model-viewer/native-materials'
 
 function fixture() {
     const scene = new Scene()
@@ -28,13 +29,27 @@ test('hair keeps its initial GPU offset until tick, then uses one shared CPU clo
     assert.equal(materials[1].opacity, 1)
 })
 
+test('hair resets only after crossing the threshold even when the reset value is higher', () => {
+    const {gltf, materials} = fixture()
+    for (const material of materials.slice(1)) {
+        Object.assign(material.userData.atpNativeUVClock, {initial: -3, speed: 1, min: 2, max: -2})
+    }
+    const clock = nativeUVClock(gltf)
+    clock.update(1)
+    assert.equal(materials[1].map!.offset.y, 2)
+    clock.update(.5)
+    assert.equal(materials[1].map!.offset.y, -2)
+    clock.update(1)
+    assert.equal(materials[1].map!.offset.y, -2)
+})
+
 test('ordinary material stays static and native depth state remains independent', () => {
     const {gltf, materials} = fixture()
     for (const material of materials) {
         delete material.userData.atpNativeUVClock
         material.userData.atpNativeDepth = {write: false, test: true}
     }
-    applyNativeDepth(gltf)
+    prepareNativeDraw(gltf)
     const clock = nativeUVClock(gltf)
     assert.equal(clock.active, false)
     clock.update(10)
@@ -77,4 +92,50 @@ test('new mane phases use the texture clock without changing standard skin attri
     assert.equal(materials[1].map!.offset.y, 2)
     assert.equal(materials[2].map!.offset.y, 2)
     assert.equal(materials[0].map!.offset.y, 0)
+})
+
+test('RK draws both GLB layouts in native order at any angle and keeps equal-depth actors in submission order', () => {
+    const camera = new PerspectiveCamera(35, 1, .1, 200)
+    const scene = new Scene(), pony = new Group(), pet = new Group(), primitives = new Group()
+    const associations = new Map()
+    const material = new MeshBasicMaterial({transparent: true})
+    const add = (group: Group, name: string, depth: number, index: number, interactive: boolean) => {
+        const mesh = new SkinnedMesh(undefined, material)
+        mesh.name = name
+        mesh.userData.testDepth = depth
+        if (interactive) mesh.userData.atpNativeMeshIndex = index
+        associations.set(mesh, {meshes: interactive ? index : 0, primitives: interactive ? 0 : index})
+        group.add(mesh)
+        return mesh
+    }
+    const mane = add(pony, 'glasses', 30, 84, true)
+    add(pony, 'eyes', -10, 95, true)
+    add(pony, 'body', 80, 85, true)
+    add(primitives, 'fur', 100, 0, false)
+    add(primitives, 'wings', -50, 1, false)
+    pet.add(primitives)
+    const fx = new Mesh(undefined, material)
+    fx.name = 'fx'
+    fx.renderOrder = 101
+    scene.add(pet, pony, fx) // Scene submission deliberately differs from object creation.
+    for (const actor of [pony, pet]) prepareNativeDraw({scene: actor, parser: {associations}} as any)
+    const sort = nativeTransparentSort(camera)
+    function draws(eyeZ: number) {
+        camera.position.z = eyeZ
+        camera.lookAt(0, 0, 0)
+        camera.updateMatrixWorld()
+        scene.updateMatrixWorld()
+        const items: RenderItem[] = []
+        scene.traverseVisible(mesh => {
+            if (mesh instanceof Mesh) items.push({id: mesh.id, object: mesh, material, z: mesh.userData.testDepth ?? 0,
+                groupOrder: 0, renderOrder: mesh.renderOrder} as RenderItem)
+        })
+        return items.sort(sort).map(item => item.object.name)
+    }
+    assert.deepEqual(draws(20), ['wings', 'fur', 'eyes', 'body', 'glasses', 'fx'])
+    pet.position.z = 4
+    assert.deepEqual(draws(20), ['eyes', 'body', 'glasses', 'wings', 'fur', 'fx'])
+    assert.deepEqual(draws(-20), ['wings', 'fur', 'eyes', 'body', 'glasses', 'fx'])
+    mane.visible = false
+    assert.deepEqual(draws(-20), ['wings', 'fur', 'eyes', 'body', 'fx'])
 })

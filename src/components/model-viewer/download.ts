@@ -1,5 +1,4 @@
-import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
-import { bindAnimation, jointObjects, rigMetadata } from './animation'
+import { bindAnimation, loadActor, type ActorModel } from './animation'
 import { disposeGLTF, loadGLB, type AdditionalActorRef, type AnimationRef, type VisibilityCurve } from './assets'
 
 // Export the validated ATP profile from source data, never from the current
@@ -22,7 +21,7 @@ function packGLB(document: Json, chunks: Uint8Array[], binaryLength: number) {
     return output
 }
 
-export async function downloadModel(model: GLTF, visibleNodes: ReadonlySet<number>, refs: AnimationRef[],
+export async function downloadModel(model: ActorModel, visibleNodes: ReadonlySet<number>, refs: AnimationRef[],
     signal: AbortSignal, progress: (completed: number, total: number) => void, companion?: AdditionalActorRef) {
     const out: Json = {asset: {version: '2.0', generator: 'ATP model download'}, scene: 0, scenes: [{nodes: []}],
         nodes: [], meshes: [], skins: [], materials: [], textures: [], images: [], samplers: [], accessors: [], bufferViews: [], buffers: []}
@@ -53,9 +52,9 @@ export async function downloadModel(model: GLTF, visibleNodes: ReadonlySet<numbe
     const total = new Set(refs.map(ref => ref.id)).size + new Set(companion?.model.animations.map(ref => ref.id)).size
     progress(0, total)
     // Each source has its own indices and rig; only the output buffer is shared.
-    async function appendActor(model: GLTF, visibleNodes: ReadonlySet<number>, refs: AnimationRef[],
+    async function appendActor(model: ActorModel, visibleNodes: ReadonlySet<number>, refs: AnimationRef[],
         prefix = '', transform?: number[]) {
-        const source = model.parser.json, rig = rigMetadata(model)
+        const source = model.parser.json, rig = model.rig
         const binary: ArrayBuffer = await model.parser.getDependency('buffer', 0)
         signal.throwIfAborted()
         function sourceArray(index: number) {
@@ -74,7 +73,7 @@ export async function downloadModel(model: GLTF, visibleNodes: ReadonlySet<numbe
             out.nodes.push(node)
         }
         const actorRoot = nodeMap.get(0)!, roots = [actorRoot]
-        const boneByUUID = new Map([...jointObjects(model, rig)].map(([id, object]) => [object.uuid, id]))
+        const boneByUUID = new Map(model.joints.map((object, ordinal) => [object.uuid, rig.jointNodes[ordinal]]))
         // Native names can identify multiple submeshes; retain every target.
         const meshNodesByName = new Map<string, number[]>()
         source.nodes.forEach((node: Json, index: number) => {
@@ -289,7 +288,7 @@ export async function downloadModel(model: GLTF, visibleNodes: ReadonlySet<numbe
     }
     await appendActor(model, visibleNodes, refs, companion ? 'pony/' : '')
     if (companion) {
-        const loaded = await loadGLB(companion.model, signal)
+        const loaded = await loadActor(companion.model, signal)
         try {
             const json = loaded.parser.json
             const visible = new Set<number>(json.nodes.flatMap((node: Json, index: number) =>

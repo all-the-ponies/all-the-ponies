@@ -27,15 +27,22 @@
   "model_viewer": {
     "open": "View 3D model",
     "loading": "Loading 3D model…",
-    "canvas": "3D model. Drag or use left and right arrow keys to rotate.",
+    "canvas": "3D model. Use ← and → to rotate. Unlock to tilt with ↑ and ↓.",
     "reset": "Reset view",
+    "auto_rotate": "Auto-rotate",
+    "screenshot": "Take a screenshot",
+    "play": "Play animation",
+    "pause": "Pause animation",
+    "frame": "Choose animation frame",
     "controls": {
       "title": "Viewer controls",
+      "camera": "Photo",
+      "photo": "Press the camera to save a transparent PNG. During an animation, press once to freeze it. Play or pause the loop, drag to choose a frame, then press the camera again to save. Select any animation to leave. For actions up to 2 seconds long, you can still open the frame picker for 3 seconds after they finish.",
       "rotate": "Rotate",
       "pan": "Pan",
       "zoom": "Zoom",
       "mouse": {
-        "rotate": "Drag with the left mouse button. Unlock to tilt. When the model has focus, use ← or →.",
+        "rotate": "Drag with the left mouse button. Unlock to tilt. With the model focused, use ← → to turn and ↑ ↓ to tilt.",
         "pan": "Drag with the right mouse button or hold Shift and drag.",
         "zoom": "Use the scroll wheel."
       },

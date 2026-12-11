@@ -7,6 +7,7 @@ type EyeState = typeof eyeStates[number] | 'None'
 export type NativeEvent = {frame: number} & (
     {type: 'EyeSet', state: EyeState, enableBlink: boolean}
     | {type: 'Emitter', effect: string}
+    | {type: 'PrincessReward'}
 )
 
 /** While a clip owns a mesh, only its Boolean track writes mesh.visible.
@@ -26,12 +27,11 @@ function check(value: unknown, message: string): asserts value {
  * Attach before material setup and bounds, and before checking cancellation so
  * the caller can release every completed dependency through disposeGLTF.
  */
-export async function prepareNativeEyes(model: GLTF, signal: AbortSignal) {
+export async function prepareNativeEyes(model: GLTF, signal: AbortSignal, phase?: {open: boolean, remaining: number}, random = Math.random) {
     const json = model.parser.json
     const profile = json.extras?.atpInteractions
     if (profile === undefined) return undefined
-    check(profile?.version === 1 && Object.keys(profile).every(key => ['version', 'eyes', 'blink', 'hiddenNodes', 'effects', 'subObjects'].includes(key)),
-        'Unsupported model interaction profile')
+    check(profile?.version === 1, 'Unsupported model interaction profile')
     const hidden: number[] = profile.hiddenNodes ?? []
     check(Array.isArray(hidden) && new Set(hidden).size === hidden.length
         && hidden.every(index => Number.isSafeInteger(index) && index >= 0 && json.nodes?.[index]), 'Invalid hidden eye nodes')
@@ -78,7 +78,7 @@ export async function prepareNativeEyes(model: GLTF, signal: AbortSignal) {
     // Source capability survives pruning; an empty rendered state still hides
     // the other eye groups and participates in the native blink clock.
     const canBlink = profile.blink === true
-    let expression: EyeState = 'Open', enabled = true, open = false, remaining = 0
+    let expression: EyeState = 'Open', enabled = true, open = phase?.open ?? false, remaining = phase?.remaining ?? 0
     let visibility: NativeVisibility | undefined
     function show(state: EyeState, blink = false) {
         for (const index of allEyes) {
@@ -102,7 +102,7 @@ export async function prepareNativeEyes(model: GLTF, signal: AbortSignal) {
             if (!canBlink || !enabled) return false
             if (remaining > 0) { remaining = Math.fround(remaining - Math.fround(delta)); return false }
             show(open ? 'Closed' : expression, true)
-            remaining = open ? Math.fround(.1) : 2 + Math.floor(Math.random() * 4)
+            remaining = open ? Math.fround(.1) : 2 + Math.floor(random() * 4)
             open = !open
             return true
         },
@@ -140,12 +140,10 @@ export function nativeEvents(model: GLTF, events: NativeEvent[], frameCount: num
             && event.frame >= 0 && event.frame < frameCount, 'Invalid native event frame')
         previous = event.frame
         if (event.type === 'EyeSet') {
-            check(Object.keys(event).sort().join(',') === 'enableBlink,frame,state,type'
-                && [...eyeStates, 'None'].includes(event.state) && typeof event.enableBlink === 'boolean'
+            check([...eyeStates, 'None'].includes(event.state) && typeof event.enableBlink === 'boolean'
                 && profile.eyes && (event.state === 'None' || Array.isArray(profile.eyes[event.state])), 'Unsupported eye event')
         } else if (event.type === 'Emitter') {
-            check(Object.keys(event).sort().join(',') === 'effect,frame,type'
-                && typeof event.effect === 'string' && Object.prototype.hasOwnProperty.call(profile.effects ?? {}, event.effect),
+            check(typeof event.effect === 'string' && Object.prototype.hasOwnProperty.call(profile.effects ?? {}, event.effect),
             'Unresolved native emitter event')
         } else throw new Error('Unsupported native animation event')
     }
@@ -170,8 +168,6 @@ export function nativeEventPlayback(events: NativeEvent[], fps: number, controll
     return {
         reset,
         update(time: number, cycle = 0) {
-            check(Number.isFinite(time) && time >= 0 && Number.isSafeInteger(cycle) && cycle >= 0,
-                'Invalid native event playback time')
             if (time < previous || cycle !== previousCycle) reset()
             previous = time
             previousCycle = cycle

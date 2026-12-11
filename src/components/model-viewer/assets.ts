@@ -2,11 +2,18 @@ import { fetchAsset } from '../../scripts/fetchAssets'
 import type { NativeEvent } from './interactions'
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
 
-export interface AssetRef {
+export interface GlbRef {
     path: string
     sha256: string
     bytes: number
-    rigKey: string
+}
+
+export interface AssetRef extends GlbRef { rigKey: string }
+
+export interface PrincessRewardRef extends GlbRef {
+    animation: string
+    frame: number
+    modelScale: number
 }
 
 export type VisibilityCurve = {meshName: string, times: number[], values: boolean[]}
@@ -30,6 +37,8 @@ export interface AdditionalActorRef {
 }
 
 export interface ModelRef extends ActorRef {
+    motionRoot?: number
+    princessReward?: PrincessRewardRef
     wardrobe?: AssetRef
     preferredAnimations?: string[]
     additionalActor?: AdditionalActorRef
@@ -62,14 +71,12 @@ function check(condition: unknown, message: string): asserts condition {
 }
 
 function checkAsset(value: AssetRef, expectedName?: string, kind: 'model' | 'animation' | 'wardrobe' = 'model') {
-    check(value && digestPattern.test(value.sha256) && digestPattern.test(value.rigKey), 'Invalid 3D resource identity')
+    check(value && digestPattern.test(value.sha256), 'Invalid 3D resource identity')
     // Asset keys, never URLs: createAssetUrl also accepts absolute URLs, which
     // must not let a catalogue choose a different host or a private endpoint.
-    const prefix = `models/3d/${kind === 'animation' ? 'anim/' : ''}${value.sha256}/`
-    const name = typeof value.path === 'string' && value.path.startsWith(prefix) && value.path.endsWith('.glb')
-        ? value.path.slice(prefix.length, -4) : ''
-    const named = name.length > 0 && !/[^A-Za-z0-9_-]/.test(name)
-        && (kind === 'wardrobe' || expectedName === undefined || name === expectedName)
+    const path = /^models\/3d\/(anim\/)?([a-f0-9]{64})\/([A-Za-z0-9_-]+)\.glb$/.exec(value.path)
+    const named = path && (!path[1] || kind === 'animation') && path[2] === value.sha256
+        && (kind === 'wardrobe' || expectedName === undefined || path[3] === expectedName)
     const fixedName = /^models\/3d\/([A-Za-z0-9_-]+)\.glb$/.exec(value.path)?.[1]
     const fixed = kind === 'model' && expectedName !== undefined && fixedName !== undefined && value.path === `models/3d/${fixedName}.glb`
         && fixedName === expectedName
@@ -81,21 +88,23 @@ function checkAsset(value: AssetRef, expectedName?: string, kind: 'model' | 'ani
 
 function checkActor(model: ActorRef, playable = false, identity?: string) {
     checkAsset(model, identity)
-    check(Array.isArray(model.animations) && (!playable || model.animations.length > 0), 'Invalid animation list')
+    check(digestPattern.test(model.rigKey), 'Invalid 3D resource identity')
+    if (playable) check(model.animations.length > 0, 'Invalid animation list')
     const ids = new Set<string>()
     for (const animation of model.animations) {
-        check(typeof animation.id === 'string' && animation.id.length > 0 && !ids.has(animation.id), 'Invalid animation identity')
+        check(typeof animation?.id === 'string' && animation.id.length > 0 && !ids.has(animation.id), 'Invalid animation identity')
         checkAsset(animation, animation.id, 'animation')
         check(typeof animation.name === 'string' && animation.name.length > 0, 'Invalid animation name')
         check(Number.isFinite(animation.duration) && (playable ? animation.duration > 0 : animation.duration >= 0), 'Invalid animation duration')
         check(animation.rigKey === model.rigKey, 'Animation rig is incompatible')
         if (Object.prototype.hasOwnProperty.call(animation, 'eventBinding')) {
             const binding = animation.eventBinding
-            check(binding?.version === 2 && Object.keys(binding).sort().join(',') === 'events,version,visibility'
+            check(binding?.version === 2
                 && Array.isArray(binding.events) && Array.isArray(binding.visibility), 'Unsupported animation event binding')
         }
         ids.add(animation.id)
     }
+    return ids
 }
 
 function checkAdditionalActor(actor: AdditionalActorRef) {
@@ -208,7 +217,6 @@ function readCatalogue(value: unknown): Catalogue {
     if (Object.prototype.hasOwnProperty.call(catalogue, 'animationAssets')) {
         check(catalogue.schemaVersion === 4, 'Compact animation assets require catalogue version 4')
         check(Array.isArray(table), 'Invalid animation asset table')
-        check(table.every(asset => asset && typeof asset === 'object' && !Array.isArray(asset)), 'Invalid animation asset table entry')
     }
     catalogue.resolved = new Set()
     return catalogue
@@ -234,7 +242,8 @@ function catalogueModel(catalogue: Catalogue, identity: string): ModelRef | null
         })
     }
     expandAnimations(model)
-    checkActor(model, false, identity)
+    const ids = checkActor(model, false, identity)
+    if (model.motionRoot !== undefined) check(Number.isSafeInteger(model.motionRoot) && model.motionRoot >= 0, 'Invalid native motion root')
     if (model.wardrobe !== undefined) {
         checkAsset(model.wardrobe, identity, 'wardrobe')
         check(model.wardrobe.rigKey === model.rigKey, 'Wardrobe rig is incompatible')
@@ -246,14 +255,18 @@ function catalogueModel(catalogue: Catalogue, identity: string): ModelRef | null
     }
     if (Object.prototype.hasOwnProperty.call(model, 'interactions')) {
         const value = model.interactions
-        check([3, 4].includes(catalogue.schemaVersion) && value?.version === 1
-            && Object.keys(value).every(key => ['version', 'clickAnimations', 'dizzyAnimation'].includes(key)), 'Unsupported interaction controller')
-        const ids = new Set(model.animations.map(animation => animation.id))
+        check([3, 4].includes(catalogue.schemaVersion) && value?.version === 1, 'Unsupported interaction controller')
         check(Array.isArray(value.clickAnimations) && new Set(value.clickAnimations).size === value.clickAnimations.length
             && value.clickAnimations.every(id => ids.has(id)), 'Invalid click animation reference')
         check(value.dizzyAnimation === undefined || ids.has(value.dizzyAnimation), 'Invalid dizzy animation reference')
     }
-    const ids = new Set(model.animations.map(animation => animation.id))
+    if (model.princessReward !== undefined) {
+        const reward = model.princessReward
+        check(catalogue.schemaVersion === 4 && reward && digestPattern.test(reward.sha256) && reward.path === `models/3d/${reward.sha256}.glb`
+            && Number.isSafeInteger(reward.bytes) && reward.bytes > 0 && ids.has(reward.animation)
+            && Number.isSafeInteger(reward.frame) && reward.frame >= 0
+            && Number.isFinite(reward.modelScale) && reward.modelScale > 0, 'Invalid princess reward binding')
+    }
     if (model.preferredAnimations !== undefined) check(Array.isArray(model.preferredAnimations)
         && new Set(model.preferredAnimations).size === model.preferredAnimations.length
         && model.preferredAnimations.every(id => ids.has(id)), 'Invalid preferred animation reference')
@@ -263,7 +276,7 @@ function catalogueModel(catalogue: Catalogue, identity: string): ModelRef | null
     return model
 }
 
-export async function fetchBytes(ref: AssetRef, signal: AbortSignal): Promise<ArrayBuffer> {
+export async function fetchBytes(ref: GlbRef, signal: AbortSignal): Promise<ArrayBuffer> {
     signal.throwIfAborted()
     const immutable = ref.path === `models/3d/${ref.sha256}.glb`
         || ref.path.startsWith(`models/3d/${ref.sha256}/`)
@@ -298,7 +311,7 @@ export function disposeGLTF(gltf: GLTF) {
     for (const item of [...geometries, ...materials, ...skeletons]) item.dispose()
 }
 
-export async function loadGLB(ref: AssetRef, signal: AbortSignal): Promise<GLTF> {
+export async function loadGLB(ref: GlbRef, signal: AbortSignal): Promise<GLTF> {
     const bytes = await fetchBytes(ref, signal)
     // This profile embeds all buffers and images. Reject external dependencies
     // before GLTFLoader can fetch anything beyond the catalogue key.

@@ -1,3 +1,5 @@
+import type { PrincessRewardRef } from './assets'
+import { princessRewardController } from './princess-reward'
 import * as THREE from 'three'
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
 
@@ -10,23 +12,22 @@ export type NativeEmitterProfile = {
     },
 }
 const vector = (value: unknown, count: number): value is number[] => Array.isArray(value) &&
-    value.length === count && value.every(n => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 4096)
-const keys = (value: unknown, expected: string[]) => value && typeof value === 'object' && !Array.isArray(value) &&
-    Object.keys(value).sort().join(',') === expected.sort().join(',')
+    value.length === count && value.every(Number.isFinite)
+// The native particle template stores ParticleCount as a signed 32-bit integer.
+const maxParticleCount = 2 ** 31 - 1
 
 function validateNativeEmitter(value: unknown): NativeEmitterProfile {
     const d = value as NativeEmitterProfile
     const p = d?.particle
-    if (!keys(d, ['version', 'coordinateSpace', 'anchor', 'texture', 'particle']) || d.version !== 1 ||
+    if (d?.version !== 1 ||
         d.coordinateSpace !== 'native-world-2d' || d.anchor !== 'model-origin' ||
-        !Number.isInteger(d.texture) || d.texture < 0 ||
-        !keys(p, ['rate', 'count', 'lifetime', 'timeWarp', 'speed', 'force', 'uv', 'min', 'max', 'portions', 'positionModes', 'blend'])) {
+        !Number.isSafeInteger(d.texture) || d.texture < 0 || !p) {
         throw new Error('Unsupported native emitter profile')
     }
-    if (p.rate !== -1 || !Number.isInteger(p.count) || p.count <= 0 || p.count > 128 ||
-        !Number.isFinite(p.lifetime) || p.lifetime <= 0 || p.lifetime > 10 ||
-        !Number.isFinite(p.timeWarp) || p.timeWarp <= 0 || p.timeWarp > 4 ||
-        !Number.isFinite(p.speed) || p.speed <= 0 || p.speed > 4 || p.blend !== 'add' ||
+    if (p.rate !== -1 || !Number.isInteger(p.count) || p.count <= 0 || p.count > maxParticleCount ||
+        !Number.isFinite(p.lifetime) || p.lifetime <= 0 ||
+        !Number.isFinite(p.timeWarp) || p.timeWarp <= 0 ||
+        !Number.isFinite(p.speed) || p.speed <= 0 || p.blend !== 'add' ||
         !vector(p.force, 4) || p.force.some(n => n !== 0) ||
         !vector(p.uv, 4) || p.uv.some(n => n < 0 || n > 1) || p.uv[0]! >= p.uv[2]! || p.uv[1]! >= p.uv[3]! ||
         !vector(p.portions, 3) || p.portions[0] !== 0 || p.portions.slice(1).some(n => n <= 0) ||
@@ -113,8 +114,24 @@ export function createEmitterSimulation(definition: NativeEmitterProfile, random
     }
 }
 
+function burstMesh(count: number, texture: THREE.Texture, uv: number[]) {
+    const geometry = new THREE.PlaneGeometry(1, 1)
+    const coords = geometry.attributes.uv!
+    coords.setXY(0, uv[0]!, uv[1]!); coords.setXY(1, uv[2]!, uv[1]!)
+    coords.setXY(2, uv[0]!, uv[3]!); coords.setXY(3, uv[2]!, uv[3]!)
+    const colors = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4)
+    geometry.setAttribute('color', colors.setUsage(THREE.DynamicDrawUsage))
+    const material = new THREE.MeshBasicMaterial({map: texture, vertexColors: true, transparent: true,
+        depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending})
+    const mesh = new THREE.InstancedMesh(geometry, material, count)
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+    mesh.renderOrder = 101
+    return mesh
+}
+
 /** Release effect-only texture dependencies, which are absent from glTF scenes. */
-export async function createNativeEmitters(gltf: GLTF, scene: THREE.Scene, camera: THREE.Camera) {
+export async function createNativeEmitters(gltf: GLTF, scene: THREE.Scene, camera: THREE.Camera,
+    rewardRef?: PrincessRewardRef, random = Math.random) {
     const definitions = gltf.parser.json.extras?.atpInteractions?.effects ?? {}
     if (typeof definitions !== 'object' || definitions === null || Array.isArray(definitions)) throw new Error('Invalid native emitters')
     const profiles = Object.entries(definitions).map(([name, value]) => {
@@ -125,14 +142,15 @@ export async function createNativeEmitters(gltf: GLTF, scene: THREE.Scene, camer
     // scene callbacks, sound, flying particles or a general effects catalogue.
     const textures = new Map<string, THREE.Texture>()
     const loadedTextures = new Set<THREE.Texture>()
-    const sharedTextures = new Set<THREE.Texture>()
-    for (const modelScene of gltf.scenes) modelScene.traverse(object => {
-        if (!(object instanceof THREE.Mesh)) return
-        for (const material of [object.material].flat()) for (const value of Object.values(material)) {
-            if (value instanceof THREE.Texture) sharedTextures.add(value)
-        }
-    })
     function disposeTextures() {
+        if (!loadedTextures.size) return
+        const sharedTextures = new Set<THREE.Texture>()
+        for (const modelScene of gltf.scenes) modelScene.traverse(object => {
+            if (!(object instanceof THREE.Mesh)) return
+            for (const material of [object.material].flat()) for (const value of Object.values(material)) {
+                if (value instanceof THREE.Texture) sharedTextures.add(value)
+            }
+        })
         const sharedImages = new Set([...sharedTextures].map(texture => texture.source.data))
         const closed = new Set<unknown>()
         for (const texture of new Set([...loadedTextures, ...textures.values()])) if (!sharedTextures.has(texture)) {
@@ -168,74 +186,80 @@ export async function createNativeEmitters(gltf: GLTF, scene: THREE.Scene, camer
         disposeTextures()
         throw new Error('Invalid native emitter model scale')
     }
-    type Instance = {name: string, simulation: ReturnType<typeof createEmitterSimulation>, group: THREE.Group, meshes: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[]}
+    type Instance = {name: string, simulation: ReturnType<typeof createEmitterSimulation>, mesh?: ReturnType<typeof burstMesh>}
     const instances: Instance[] = []
+    const reward = rewardRef ? princessRewardController(rewardRef, gltf.scene, scene, random) : undefined
     let disposed = false
-    function clear() {
-        for (const instance of instances) {
-            instance.simulation.reset()
-            instance.group.removeFromParent()
-            for (const mesh of instance.meshes) { mesh.geometry.dispose(); mesh.material.dispose() }
+    const transform = new THREE.Object3D(), color = new THREE.Color()
+    function disposeInstance(instance: Instance) {
+        const mesh = instance.mesh
+        if (mesh) {
+            mesh.removeFromParent()
+            mesh.dispose()
+            mesh.geometry.dispose()
+            mesh.material.dispose()
         }
+    }
+    function finishClip() {
+        for (const instance of instances) disposeInstance(instance)
         instances.length = 0
     }
-    function render() {
+    function clear() {
+        reward?.reset()
+        finishClip()
+    }
+    function render(view = camera, viewportHeight = 512) {
         if (disposed) return
-        gltf.scene.updateMatrixWorld(true)
+        reward?.render(view, viewportHeight)
         for (const instance of instances) {
-            const profile = definitions[instance.name] as NativeEmitterProfile
-            instance.group.position.setFromMatrixPosition(gltf.scene.matrixWorld)
-            camera.getWorldQuaternion(instance.group.quaternion)
-            instance.group.scale.setScalar(scale[0]!)
-            instance.simulation.snapshot().particles.forEach((particle, i) => {
-                const v = particle.value, mesh = instance.meshes[i]!
-                mesh.visible = true
-                mesh.position.set(v[0]!, -v[1]!, 0)
-                mesh.scale.set(v[8]!, v[9]!, 1)
-                mesh.rotation.z = -v[3]! * Math.PI / 180
-                mesh.material.color.setRGB(v[4]!, v[5]!, v[6]!, THREE.SRGBColorSpace)
-                mesh.material.opacity = v[7]!
-                const uv = profile.particle.uv, attr = mesh.geometry.attributes.uv!
-                attr.setXY(0, uv[0]!, uv[1]!); attr.setXY(1, uv[2]!, uv[1]!)
-                attr.setXY(2, uv[0]!, uv[3]!); attr.setXY(3, uv[2]!, uv[3]!)
-                attr.needsUpdate = true
+            const {particles} = instance.simulation.snapshot()
+            if (!particles.length) continue
+            if (!instance.mesh) {
+                instance.mesh = burstMesh(particles.length, textures.get(instance.name)!, definitions[instance.name].particle.uv)
+                instance.mesh.name = 'native-emitter:' + instance.name
+                scene.add(instance.mesh)
+            }
+            const mesh = instance.mesh, colors = mesh.geometry.attributes.color!
+            gltf.scene.getWorldPosition(mesh.position)
+            view.getWorldQuaternion(mesh.quaternion)
+            mesh.scale.setScalar(scale[0]!)
+            particles.forEach(({value: v}, i) => {
+                transform.position.set(v[0]!, -v[1]!, 0)
+                transform.scale.set(v[8]!, v[9]!, 1)
+                transform.rotation.z = -THREE.MathUtils.degToRad(v[3]!)
+                transform.updateMatrix()
+                mesh.setMatrixAt(i, transform.matrix)
+                color.setRGB(v[4]!, v[5]!, v[6]!, THREE.SRGBColorSpace)
+                colors.setXYZW(i, color.r, color.g, color.b, v[7]!)
             })
-            const count = instance.simulation.snapshot().particles.length
-            instance.meshes.slice(count).forEach(mesh => { mesh.visible = false })
-            instance.group.updateMatrixWorld(true)
+            mesh.instanceMatrix.needsUpdate = colors.needsUpdate = true
+            mesh.computeBoundingSphere()
         }
     }
     return {
+        reward,
         trigger(name: string, elapsed = 0) {
             if (disposed) throw new Error('Native emitter disposed')
             const definition = definitions[name]
             if (!definition || !textures.has(name)) throw new Error('Missing native emitter event dependency')
-            const simulation = createEmitterSimulation(definition)
+            const simulation = createEmitterSimulation(definition, random)
             simulation.trigger(elapsed)
             if (!simulation.active) return
-            const group = new THREE.Group()
-            group.name = 'native-emitter:' + name
-            const meshes = Array.from({length: definition.particle.count}, () => {
-                const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
-                    map: textures.get(name), transparent: true, depthTest: false, depthWrite: false,
-                    side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-                }))
-                mesh.visible = false; mesh.renderOrder = 101; group.add(mesh); return mesh
-            })
-            scene.add(group); instances.push({name, simulation, group, meshes})
+            instances.push({name, simulation})
         },
         update(delta: number) {
             if (disposed) return
+            reward?.update(delta)
             for (const instance of instances) instance.simulation.update(delta)
             for (let i = instances.length - 1; i >= 0; i--) if (!instances[i]!.simulation.active) {
                 const instance = instances.splice(i, 1)[0]!
-                instance.group.removeFromParent()
-                for (const mesh of instance.meshes) { mesh.geometry.dispose(); mesh.material.dispose() }
+                disposeInstance(instance)
             }
         },
-        render, reset: clear,
-        dispose() { clear(); disposeTextures(); disposed = true },
-        get active() { return instances.some(instance => instance.simulation.active) },
-        snapshot() { return instances.map(instance => ({name: instance.name, ...instance.simulation.snapshot()})) },
+        render, finishClip, reset: clear,
+        dispose() { clear(); reward?.dispose(); disposeTextures(); disposed = true },
+        get active() { return !!reward?.active || instances.some(instance => instance.simulation.active) },
+        snapshot() { return [...instances.map(instance => ({name: instance.name, ...instance.simulation.snapshot()})),
+            ...(reward?.active ? [reward.snapshot()] : [])] },
     }
 }

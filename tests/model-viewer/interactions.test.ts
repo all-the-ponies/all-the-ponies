@@ -27,6 +27,7 @@ const pointer = (x: number, props: Partial<PointerEvent> = {}) => ({type: 'point
 test('orphan eyes join the main scene hidden; defaults and native timing survive EyeSet and Reset', async () => {
     const f = fixture(), random = Math.random
     Math.random = () => 0
+    f.json.extras.atpInteractions.label = 'Eyes'
     try {
         const eyes = (await prepareNativeEyes(f.model, new AbortController().signal))!
         assert.equal(f.model.scene.children.length, 4)
@@ -117,6 +118,20 @@ test('event playback delivers crossed emitters once and reconstructs after seek 
     calls.length = 0
     player.update(.5, 1)
     assert.deepEqual(calls, ['reset', ['Emitter', .5]])
+})
+
+test('known callbacks can carry descriptive fields alongside their playback data', () => {
+    const f = fixture()
+    f.json.extras.atpInteractions.effects = {mlp_arena_pony_defeat_02: {}}
+    const events = [
+        {frame: 0, type: 'EyeSet', state: 'Happy', enableBlink: false, label: 'Smile'},
+        {frame: 1, type: 'Emitter', effect: 'mlp_arena_pony_defeat_02', label: 'Stars'},
+    ] as const
+    try {
+        const callbacks = nativeEvents(f.model, [...events], 2, true)
+        assert.deepEqual(callbacks.map(callback => [callback.frame, callback.type]), [[0, 'EyeSet'], [1, 'Emitter']])
+        assert.throws(() => nativeEvents(f.model, [{...events[1], effect: 'missing'}], 2, true), /Unresolved/)
+    } finally { disposeGLTF(f.model) }
 })
 
 test('the callback stream rejects legacy SubObject records', async () => {

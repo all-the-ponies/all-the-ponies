@@ -81,6 +81,8 @@ async function loadModel() {
                                 <dt>{{ t(`model_viewer.controls.${action}`) }}</dt>
                                 <dd>{{ t(`model_viewer.controls.${touchControls ? 'touch' : 'mouse'}.${action}`) }}</dd>
                             </template>
+                            <dt>{{ t('model_viewer.controls.camera') }}</dt>
+                            <dd>{{ t('model_viewer.controls.photo') }}</dd>
                         </dl>
                     </div>
                 </InfoButton>

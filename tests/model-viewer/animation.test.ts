@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AnimationClip, AnimationMixer, BooleanKeyframeTrack, BoxGeometry, Mesh, MeshBasicMaterial, BufferAttribute, InterpolateDiscrete, LoopOnce, Object3D, Quaternion, QuaternionKeyframeTrack, Scene, Vector3, VectorKeyframeTrack } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { bindAnimation } from '../../src/components/model-viewer/animation';
+import { bindAnimation, prepareActor } from '../../src/components/model-viewer/animation';
 import { nativeEventPlayback, prepareNativeEyes } from '../../src/components/model-viewer/interactions';
 import type { AnimationRef } from '../../src/components/model-viewer/assets';
 
@@ -28,9 +28,10 @@ function fixture() {
         const gltf = {scene, scenes: [scene], animations: [], parser: {json, associations, getDependency: async (_: string, index: number) => nodes[index]}} as unknown as GLTF
         return {gltf, nodes, json}
     }
-    const model = make()
+    const raw = make()
+    const model = {...raw, gltf: prepareActor(raw.gltf, rig.key)}
     const source = make()
-    const times = [0, .5, 1]
+    const times = new Float32Array([0, .5, 1])
     source.json.extras.atpClip = {fps: 2, frameCount: 2, duration: 1}
     source.json.accessors = [{count: 3}, {count: 3}]
     const channels = [1, 2].flatMap(node => ['translation', 'rotation'].map(path => ({sampler: 0, target: {node, path}})))
@@ -70,6 +71,8 @@ test('binds each track to destination UUID and preserves STEP sampling', async (
     assert.equal(clip.tracks[0].name, `${model.nodes[1].uuid}.position`)
     assert.equal(clip.tracks[2].name, `${model.nodes[2].uuid}.position`)
     assert.equal(clip.tracks[0].getInterpolation(), InterpolateDiscrete)
+    assert.equal(clip.tracks[0].times, clip.tracks[1].times, 'a shared glTF time accessor stays shared in the playback cache')
+    assert.notEqual(clip.tracks[0].name, source.gltf.animations[0].tracks[0].name)
     const mixer = new AnimationMixer(model.gltf.scene)
     mixer.clipAction(clip).play()
     mixer.update(.75)
@@ -86,6 +89,17 @@ test('rejects a different rig even when the bone count is equal', async () => {
     await assert.rejects(bindAnimation(model.gltf, source.gltf, ref), /rig is incompatible/)
 })
 
+test('binding two skeletal clips reuses the installed actor joints', async () => {
+    const {model, source, ref} = fixture()
+    let traversals = 0
+    const traverse = model.gltf.scene.traverse.bind(model.gltf.scene)
+    model.gltf.scene.traverse = callback => { traversals++; traverse(callback) }
+    const first = await bindAnimation(model.gltf, source.gltf, ref)
+    const second = await bindAnimation(model.gltf, fixture().source.gltf, {...ref, id: 'walk'})
+    assert.equal(first.tracks[0].name, second.tracks[0].name)
+    assert.equal(traversals, 0)
+})
+
 test('rejects a clip generated with the old coordinate system', async () => {
     const {model, source, ref} = fixture()
     source.json.extras.atpRig.coordinateSystem = 'native-Y-down-to-glTF-Y-up-RxPi'
@@ -96,6 +110,19 @@ test('rejects untranslated native samples on a glTF-space rig', async () => {
     const {model, source, ref} = nativeFixture()
     source.json.extras.atpClip.nativeSampling.version = 1
     await assert.rejects(bindAnimation(model.gltf, source.gltf, ref), /Unsupported native sampling profile/)
+})
+
+test('native interpolation preserves short nonzero quaternion samples and rejects a zero sample', async () => {
+    const {model, source, ref, rotations} = nativeFixture()
+    rotations[3] = .25
+    const clip = await bindAnimation(model.gltf, source.gltf, ref)
+    const mixer = new AnimationMixer(model.gltf.scene)
+    mixer.clipAction(clip).play()
+    mixer.update(.25)
+    const expected = new Quaternion(0, 0, -rotations[10], .25 - rotations[11]).normalize()
+    assert.ok(1 - Math.abs(model.nodes[1].quaternion.dot(expected)) < 1e-8)
+    rotations[3] = 0
+    await assert.rejects(bindAnimation(model.gltf, source.gltf, ref), /Degenerate native sampling quaternion/)
 })
 
 test('supported events require an explicit controller and preserve STEP/native sampling contracts', async () => {
@@ -118,6 +145,7 @@ test('supported events require an explicit controller and preserve STEP/native s
 
 test('native sampling interpolates raw global quaternions before deriving local joints', async () => {
     const {model, source, ref, rotations} = nativeFixture()
+    source.json.extras.atpClip.nativeSampling.label = 'Native poses'
     const clip = await bindAnimation(model.gltf, source.gltf, ref)
     const mixer = new AnimationMixer(model.gltf.scene)
     let finished = 0

@@ -44,7 +44,7 @@ export function buildAnimationMenu(animations: AnimationRef[], preferredIds: str
             preferred: preferred.has(animation.id),
         })).sort((a, b) => compareNames(a.label, b.label) || compareText(a.animation.id, b.animation.id))
         return {id: grouped ? 'group:' + base : members[0].id,
-            name: grouped ? base : members[0].name, choices,
+            name: grouped ? base : members[0].name, choices, ids: members.map(animation => animation.id),
             preferred: choices.some(choice => choice.preferred)}
     }).sort((a, b) => Number(b.preferred) - Number(a.preferred)
         || compareNames(a.name, b.name) || compareText(a.id, b.id))

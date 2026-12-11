@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, shallowRef, useId, useTemplateRef } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ModelRef } from './assets';
 import { buildAnimationMenu } from './animation-menu';
@@ -13,7 +13,7 @@ import type { mountViewer, ViewerState } from './runtime';
 import { wardrobeSetOrder, type WardrobeProfile, type WardrobeSlot } from './wardrobe';
 import { createAssetUrl } from '../../scripts/assets';
 import { getObject, loaded as gameDataLoaded, translateName } from '../../scripts/gameData';
-import { useLocalStorage, useMediaQuery } from '@vueuse/core';
+import { useLocalStorage, useMediaQuery, useResizeObserver } from '@vueuse/core';
 
 const props = defineProps<{model: ModelRef, identity?: string, controlsTarget?: HTMLElement | null}>()
 const emit = defineEmits<{close: []}>()
@@ -45,6 +45,70 @@ async function leaveExportMode() {
     await nextTick()
     downloadEntry.value?.focus({preventScroll: true})
 }
+function saveFile(blob: Blob, extension: string) {
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = (props.identity || 'pony').replace(/[^A-Za-z0-9_-]/g, '_') + extension
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+const strip = useTemplateRef('pose-strip')
+const playhead = useTemplateRef('playhead')
+const playbackLabel = computed(() => state.pose?.playing ? t('model_viewer.pause') : t('model_viewer.play'))
+const cameraButton = useTemplateRef('camera-button')
+const preview = useTemplateRef('photo-preview')
+const capturing = shallowRef(false)
+
+function redrawThumbnails() {
+    if (strip.value) controller?.thumbnails(strip.value)
+}
+useResizeObserver(strip, redrawThumbnails)
+function screenshot() {
+    if (!controller) return
+    if (!state.pose && controller.pauseForPhoto()) return
+    if (state.pose?.playing) controller.pauseForPhoto()
+    capturing.value = true
+    controller.capturePNG(async image => {
+        try {
+            if (!image) return
+            await previewPhoto(image)
+            saveFile(image, '.png')
+            if (state.pose) controller?.resumeFromPhoto()
+        } finally {
+            capturing.value = false
+        }
+    })
+}
+async function previewPhoto(blob: Blob) {
+    const photo = new Image()
+    photo.alt = ''
+    photo.src = URL.createObjectURL(blob)
+    try {
+        await photo.decode()
+        if (!preview.value) return
+        preview.value.appendChild(photo)
+        const box = photo.getBoundingClientRect()
+        const button = cameraButton.value!.getBoundingClientRect()
+        const x = button.left + button.width / 2 - box.left - box.width / 2
+        const y = button.top + button.height / 2 - box.top - box.height / 2
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        const duration = reduced ? 180 : 680
+        const fade = preview.value.animate([
+            {opacity: 1, offset: reduced ? 0 : .58},
+            {opacity: 0},
+        ], {duration})
+        if (!reduced) photo.animate([
+            {transform: 'scale(1)', offset: 0, easing: 'ease-out'},
+            {transform: 'scale(1.09)', offset: .32, easing: 'ease-in-out'},
+            {transform: `translate(${x}px, ${y}px) scale(.025)`, offset: 1},
+        ], {duration})
+        await fade.finished
+    } finally {
+        photo.remove()
+        URL.revokeObjectURL(photo.src)
+    }
+}
 async function download() {
     if (!controller || exporting.value) return
     const request = new AbortController()
@@ -60,12 +124,7 @@ async function download() {
             (completed, total) => { exportProgress.value = total ? t('model_viewer.export_progress', {completed, total}) : t('model_viewer.preparing_download') },
             props.model.additionalActor)
         request.signal.throwIfAborted()
-        const url = URL.createObjectURL(new Blob([bytes], {type: 'model/gltf-binary'}))
-        const link = document.createElement('a')
-        link.href = url
-        link.download = (props.identity || 'pony').replace(/[^A-Za-z0-9_-]/g, '_') + '.glb'
-        link.click()
-        setTimeout(() => URL.revokeObjectURL(url), 1000)
+        saveFile(new Blob([bytes], {type: 'model/gltf-binary'}), '.glb')
         void leaveExportMode()
     } catch (error) {
         if (!request.signal.aborted) exportError.value = `${t('info_card.error')}: ${error instanceof Error ? error.message : String(error)}`
@@ -74,12 +133,12 @@ async function download() {
     }
 }
 const host = useTemplateRef('model-host')
-const state = reactive<ViewerState>({ready: false, loading: true, playing: false, free: false, activeAnimation: '', error: ''})
+const state = reactive<ViewerState>({ready: false, loading: true, playing: false, free: false, autoRotate: false, activeAnimation: '', error: ''})
+watch(() => state.wardrobe, redrawThumbnails, {flush: 'post'})
 let controller: ReturnType<typeof mountViewer> | undefined
 let disposed = false
 const slots: WardrobeSlot[] = ['Mane', 'Body', 'Tail']
 const wardrobe = shallowRef<WardrobeProfile>()
-const selectedParts = shallowRef<Partial<Record<WardrobeSlot, string>>>({})
 const focusedSet = shallowRef('')
 const outfitList = useTemplateRef('outfit-list')
 const wardrobeBack = useTemplateRef('wardrobe-back')
@@ -113,8 +172,8 @@ const wardrobeOptions = computed(() => {
     return {sets, parts}
 })
 const focusedOutfit = computed(() => wardrobeOptions.value?.sets.find(set => set.id === focusedSet.value))
-function partName(id: string) {
-    return wardrobeOptions.value?.parts[id]?.outfit?.name.value || id
+function partName(id: string | undefined) {
+    return id && (wardrobeOptions.value?.parts[id]?.outfit?.name.value || id)
 }
 async function focusOutfit(id: string, event: MouseEvent) {
     outfitScroll = outfitList.value?.scrollTop ?? 0
@@ -132,10 +191,7 @@ async function backToOutfits() {
 function updateState(value: ViewerState) {
     if (value.error) { emit('close'); return }
     Object.assign(state, value)
-    if (controller?.wardrobe) {
-        wardrobe.value = controller.wardrobe
-        selectedParts.value = controller.snapshot().wardrobe ?? {}
-    }
+    wardrobe.value = controller?.wardrobe
     if (props.model.wardrobe && state.ready && wardrobeOpen.value && !wardrobe.value) void openWardrobe()
 }
 async function openWardrobe() {
@@ -151,7 +207,10 @@ onMounted(async () => {
     try {
         const { mountViewer } = await import('./runtime')
         if (disposed) return
-        controller = mountViewer(host.value!, props.model, updateState)
+        // Move only the playhead each frame, without rebuilding the wardrobe and action list.
+        controller = mountViewer(host.value!, props.model, updateState, frame => {
+            if (playhead.value) playhead.value.valueAsNumber = frame
+        })
         host.value!.querySelector('canvas')?.setAttribute('aria-label', t('model_viewer.canvas'))
     } catch {
         if (!disposed) emit('close')
@@ -185,20 +244,56 @@ onBeforeUnmount(() => {
                     <path d="M12 15v3" />
                 </svg>
             </button>
+            <button class="preview-control auto-rotate button-circle button-blue"
+                :disabled="!state.ready" :aria-pressed="state.autoRotate"
+                :aria-label="t('model_viewer.auto_rotate')" :title="t('model_viewer.auto_rotate')"
+                @click="controller?.setAutoRotate(!state.autoRotate)">
+                <img src="@/assets/images/ui/icons/reset-view-icon.png" alt="">
+            </button>
             <button class="preview-control reset-view button-circle button-blue"
                 :disabled="!state.ready" :aria-label="t('model_viewer.reset')" :title="t('model_viewer.reset')"
                 @click="controller?.reset()">
-                <img src="@/assets/images/ui/icons/reset-view-icon.png" alt="">
+                <img src="@/assets/images/ui/icons/reset.png" alt="">
             </button>
             </div>
             </Teleport>
-            <button ref="download-entry" class="preview-control download-entry button-circle button-blue"
-                :disabled="!state.ready || exporting" :aria-pressed="exportMode"
-                :aria-label="t('model_viewer.choose_export')" :title="t('model_viewer.choose_export')"
-                @click="exportMode = true; animationsOpen = true">
-                <img class="download-icon" src="@/assets/images/ui/icons/download-icon.png" alt="">
-                <span v-if="selectedAnimations.size" class="export-count button-circle button-red" aria-hidden="true">{{ selectedAnimations.size }}</span>
-            </button>
+            <div class="export-tools">
+                <button ref="camera-button" class="preview-control screenshot button-circle button-blue"
+                    :disabled="!state.ready || capturing" :aria-label="t('model_viewer.screenshot')" :title="t('model_viewer.screenshot')"
+                    @click="screenshot">
+                    <img src="@/assets/images/ui/icons/screenshot.png" alt="">
+                </button>
+                <button class="preview-control record-animation button-circle button-blue" disabled
+                    :aria-label="t('model_viewer.export_animation')" :title="t('model_viewer.export_animation')">
+                    <img src="@/assets/images/ui/icons/animation.png" alt="">
+                </button>
+                <button ref="download-entry" class="preview-control download-entry button-circle button-blue"
+                    :disabled="!state.ready || exporting" :aria-pressed="exportMode"
+                    :aria-label="t('model_viewer.choose_export')" :title="t('model_viewer.choose_export')"
+                    @click="exportMode = true; animationsOpen = true">
+                    <img class="download-icon" src="@/assets/images/ui/icons/download-icon.png" alt="">
+                    <span v-if="selectedAnimations.size" class="export-count button-circle button-red" aria-hidden="true">{{ selectedAnimations.size }}</span>
+                </button>
+            </div>
+            <div v-if="state.pose" class="pose-strip">
+                <button class="resume-motion button-circle button-blue" :aria-label="playbackLabel"
+                    :title="playbackLabel" @click="controller?.togglePhotoPlayback()">
+                    <svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor">
+                        <path v-if="state.pose.playing" d="M10.5 9h4v14h-4zM17.5 9h4v14h-4z" />
+                        <path v-else d="M11.5 9.25 23.5 16.25 11.5 23.25Z" />
+                    </svg>
+                </button>
+                <div class="pose-track">
+                    <canvas ref="pose-strip" aria-hidden="true"></canvas>
+                    <input ref="playhead" type="range" min="0" :max="state.pose.last + Number(state.pose.playing)"
+                        :step="state.pose.playing ? 'any' : 1" :value="state.pose.frame"
+                        @pointerdown="state.pose.playing && controller?.pauseForPhoto()"
+                        @keydown="state.pose.playing && controller?.pauseForPhoto()"
+                        :aria-label="t('model_viewer.frame')" dir="ltr"
+                        @input="controller?.selectFrame(Math.min(state.pose.last, Math.floor(($event.target as HTMLInputElement).valueAsNumber)))">
+                </div>
+            </div>
+            <div ref="photo-preview" class="photo-preview" aria-hidden="true"></div>
         </div>
         <div class="model-panels">
         <div class="model-actions" :class="{expanded: animationsOpen}">
@@ -217,9 +312,9 @@ onBeforeUnmount(() => {
                     <SidebarSubmenu v-if="entry.choices.length > 1" class="animation-group"
                         :class="{preferred: entry.preferred, playing: entry.choices.some(choice => choice.animation.id === state.activeAnimation)}">
                         <template #prefix>
-                            <AnimationSelectionButton v-if="exportMode" class="group-selection" :selected="selected(entry.choices.map(choice => choice.animation.id))"
-                                :label="selectionLabel(entry.choices.map(choice => choice.animation.id), entry.name)"
-                                @toggle="toggle(entry.choices.map(choice => choice.animation.id))" />
+                            <AnimationSelectionButton v-if="exportMode" class="group-selection" :selected="selected(entry.ids)"
+                                :label="selectionLabel(entry.ids, entry.name)"
+                                @toggle="toggle(entry.ids)" />
                         </template>
                         <template #title>{{ entry.name }}</template>
                         <SidebarItem v-for="choice in entry.choices" :key="choice.animation.id" class="animation-row">
@@ -249,7 +344,8 @@ onBeforeUnmount(() => {
         </div>
         <details v-if="props.model.wardrobe" class="model-wardrobe" :open="wardrobeOpen" @toggle="toggleWardrobe">
             <summary class="wardrobe-header" :aria-disabled="!state.ready" @click="!state.ready && $event.preventDefault()">
-                <span>{{ t('model_viewer.wardrobe') }}</span>
+                <span class="wardrobe-label">{{ t('model_viewer.wardrobe') }}</span>
+                <strong v-if="wardrobeOpen && focusedOutfit" class="wardrobe-header-name" :title="focusedOutfit.name.value">{{ focusedOutfit.name.value }}</strong>
                 <span v-if="wardrobeOpen && focusedOutfit" class="wardrobe-header-actions">
                     <button ref="wardrobe-back" class="wardrobe-back button-circle button-blue" :aria-label="t('model_viewer.back_to_outfits')" :title="t('model_viewer.back_to_outfits')" @click.stop.prevent="backToOutfits">←</button>
                 </span>
@@ -279,12 +375,11 @@ onBeforeUnmount(() => {
                         </button>
                     </div>
                     <div v-if="focusedOutfit" class="wardrobe-outfit-detail">
-                        <strong class="wardrobe-outfit-name">{{ focusedOutfit.name.value }}</strong>
                         <div class="wardrobe-parts" role="group" :aria-label="t('model_viewer.outfit_parts')">
                             <button
                                 v-for="part in focusedOutfit.parts"
                                 :key="part.id"
-                                :aria-pressed="selectedParts[part.slot] === part.id"
+                                :aria-pressed="state.wardrobe?.[part.slot] === part.id"
                                 :title="part.id"
                                 @click="controller?.selectPart(part.id)"
                             >
@@ -299,8 +394,8 @@ onBeforeUnmount(() => {
                         <dl aria-live="polite">
                             <div v-for="slot in slots" :key="slot">
                                 <dt>{{ t(`model_viewer.slot_${slot.toLowerCase()}`) }}:</dt>
-                                <dd :title="selectedParts[slot]">
-                                    {{ partName(selectedParts[slot]) }}
+                                <dd :title="state.wardrobe?.[slot]">
+                                    {{ partName(state.wardrobe?.[slot]) }}
                                 </dd>
                             </div>
                         </dl>
@@ -314,11 +409,12 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .model-viewer {
-    --wardrobe-height: clamp(12rem, 38dvh, 20rem);
+    --wardrobe-height: min(38dvh, 20rem);
     --wardrobe-header-height: 2.35rem;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(8rem, 11rem);
-    grid-template-rows: minmax(9rem, 1fr);
+    /* Leave room for the three view controls above the export buttons. */
+    grid-template-rows: minmax(10.5rem, 1fr);
     gap: var(--model-gap);
     width: 100%;
     max-width: 100%;
@@ -326,13 +422,16 @@ onBeforeUnmount(() => {
 }
 .model-host {
     position: relative;
+    --strip-height: clamp(2.75rem, 8dvh, 4rem);
+    --track-height: clamp(2rem, min(12cqh, 11cqw), var(--strip-height));
+    container-type: size;
     width: 100%;
     height: 100%;
     min-height: 0;
     background: white url('../../assets/images/ui/native-ponybook-paper.png') center / 100% 100% no-repeat;
     border-radius: .3rem;
 }
-.model-host :deep(canvas) {
+.model-host > :deep(canvas) {
     display: block;
     width: 100%;
     height: 100%;
@@ -354,14 +453,124 @@ onBeforeUnmount(() => {
     padding: .2em;
     font-size: 2rem;
 }
-.reset-view { padding: 0; }
+.auto-rotate { padding: 0; }
+.auto-rotate:active,
+.auto-rotate[aria-pressed="true"] {
+    background-image: linear-gradient(var(--bottom-color), var(--top-color));
+}
 /* The native crop has more transparent space below the arrows. */
-.reset-view img { translate: 0 2px; }
-.download-entry {
+.auto-rotate img { translate: 0 2px; }
+.reset-view img { translate: 1px 0; }
+/* Both 50px camera assets have a 28×22 mark centered at (25, 26). */
+.screenshot img,
+.record-animation img {
+    transform: scale(2) translateY(-2%);
+}
+.record-animation:disabled { cursor: default; }
+.export-tools {
+    display: flex;
+    gap: .45rem;
     position: absolute;
     z-index: 1;
     right: .45rem;
     bottom: .45rem;
+}
+.model-host:has(.pose-strip) .export-tools { bottom: calc(var(--strip-height) + 1rem); }
+.pose-strip {
+    position: absolute;
+    inset: auto .45rem .45rem;
+    height: var(--strip-height);
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+}
+.resume-motion {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    margin: 0;
+    padding: 0;
+}
+.resume-motion svg { display: block; width: 100%; height: 100%; }
+.pose-track {
+    position: relative;
+    flex: 1;
+    height: var(--track-height);
+    border-radius: .4rem;
+    background: rgb(255 255 255 / 85%);
+    box-shadow: inset 0 0 0 1px var(--light-blue);
+}
+.pose-track canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+}
+.pose-track input {
+    position: absolute;
+    inset: 50% 0 auto;
+    translate: 0 -50%;
+    appearance: none;
+    width: 100%;
+    height: var(--strip-height);
+    margin: 0;
+    background: transparent;
+    cursor: ew-resize;
+    touch-action: none;
+}
+.pose-track input::-webkit-slider-thumb {
+    appearance: none;
+    width: .75rem;
+    height: var(--track-height);
+    border: 2px solid white;
+    border-radius: .35rem;
+    background: var(--pink);
+    box-shadow: 0 0 3px #0008;
+}
+.pose-track input::-moz-range-thumb {
+    box-sizing: border-box;
+    width: .75rem;
+    height: var(--track-height);
+    border: 2px solid white;
+    border-radius: .35rem;
+    background: var(--pink);
+    box-shadow: 0 0 3px #0008;
+}
+@container (height < 15rem) {
+    .pose-strip { bottom: 0; }
+    .resume-motion { align-self: end; margin-bottom: .25rem; }
+    .pose-track { align-self: end; }
+    .pose-track input {
+        inset: auto 0 0;
+        translate: none;
+        box-sizing: border-box;
+        padding-top: calc(var(--strip-height) - var(--track-height));
+    }
+}
+@container (height < 10rem) {
+    .model-host:has(.pose-strip) .export-tools { left: .45rem; right: auto; }
+}
+@container (10rem <= height < 15rem) {
+    .model-host .export-tools,
+    .model-host:has(.pose-strip) .export-tools {
+        inset: .45rem auto auto .45rem;
+        flex-direction: column;
+    }
+}
+.photo-preview:empty { display: none; }
+.photo-preview {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    overflow: hidden;
+    border-radius: inherit;
+    background: inherit;
+}
+.photo-preview :deep(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 .2rem .4rem #183e5733);
 }
 .export-count {
     position: absolute;
@@ -471,6 +680,7 @@ onBeforeUnmount(() => {
     background: rgba(0, 0, 0, .2);
 }
 .model-wardrobe {
+    container-type: inline-size;
     grid-column: 1 / -1;
     min-width: 0;
 }
@@ -489,16 +699,28 @@ onBeforeUnmount(() => {
     display: none;
 }
 .animation-header::before,
-.wardrobe-header::before {
+.wardrobe-label::before {
     content: '▸';
 }
 .model-actions.expanded > .animation-header::before,
-.model-wardrobe[open] > .wardrobe-header::before {
+.model-wardrobe[open] > .wardrobe-header .wardrobe-label::before {
     content: '▾';
 }
 .wardrobe-header[aria-disabled="true"] {
     opacity: .5;
     cursor: default;
+}
+.wardrobe-label { display: inline-flex; gap: inherit; align-items: center; }
+.wardrobe-header:has(.wardrobe-header-name) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+}
+.wardrobe-header-name {
+    overflow: hidden;
+    color: var(--pink);
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 .wardrobe-header-actions {
     display: flex;
@@ -578,8 +800,7 @@ onBeforeUnmount(() => {
     gap: .2rem;
     min-width: 0;
 }
-.outfit-info strong,
-.wardrobe-outfit-name {
+.outfit-info strong {
     color: var(--pink);
 }
 .outfit-bonus,
@@ -608,22 +829,19 @@ onBeforeUnmount(() => {
 .wardrobe-outfit-detail {
     display: flex;
     flex-direction: column;
-    gap: .4rem;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: .2rem;
-}
-.wardrobe-outfit-name {
-    overflow-wrap: anywhere;
+    padding: 0 .2rem;
 }
 .wardrobe-parts {
     display: flex;
     gap: .4rem;
     flex: 1;
     min-height: 0;
-    padding: .65rem 1rem;
-    background: url('../../assets/images/ui/native-wardrobe-set-card.png') center / 100% 100% no-repeat;
+    padding: .2rem 1rem;
+    /* Fill the panel past the transparent edge of the scroll artwork. */
+    background: url('../../assets/images/ui/native-wardrobe-set-card.png') center / 100% 104% no-repeat;
 }
 .wardrobe-parts button {
     display: flex;
@@ -690,7 +908,7 @@ onBeforeUnmount(() => {
         top: .25rem;
         right: .25rem;
     }
-    .download-entry { right: .25rem; bottom: .25rem; }
+    .export-tools { right: .25rem; bottom: .25rem; }
     .model-viewer {
         --wardrobe-height: min(30dvh, 18rem);
         --animations-height: min(25dvh, 14rem);
@@ -755,12 +973,9 @@ onBeforeUnmount(() => {
     }
     .wardrobe-outfit-detail {
         container-type: inline-size;
-        gap: .2rem;
-        padding: 0 .2rem;
     }
     .wardrobe-parts {
         flex: 1 0 auto;
-        padding: .5rem 1rem;
     }
     .wardrobe-parts button {
         gap: .2rem;

@@ -195,6 +195,10 @@ the missing ID or combine a new catalogue with old GLBs.
 
 ## Wardrobe
 
+Opening a set centers its name in the Wardrobe header at every screen size,
+with the back button at the right. The parts scroll fills the space between
+the header and the current outfit.
+
 The pony viewer loads `model.wardrobe` only when its controls are opened. This
 optional schema-4 asset uses `models/3d/<ObjectID>_wardrobe_<sha256>.glb`, matching
 its owning model's Object ID and the bundle's digest. It uses the same rig and
@@ -206,8 +210,9 @@ native model, three owner-specific default part IDs,
 and each part's slot, native mesh indices and optional linked part. Selection
 uses the native Body/Mane/Tail order and LinkedPart cleanup. An undeclared set
 slot stays unchanged; an explicit part with no mesh is a valid empty appearance.
-Only directly declared parts become buttons. The alternative-context-only
-`SET_TW_6` remains a standalone preview, outside the ordinary Twilight wardrobe.
+Only directly declared parts become buttons. The viewer lists the sets supplied
+for the selected display model. For example, Twilight's winged model includes
+the alternative-mesh outfit `SET_TW_6` in its wardrobe.
 
 Once the wardrobe is loaded, changing clothing preserves the current action,
 its playback position and native events. The initial bundle replacement still
@@ -216,6 +221,22 @@ parts remain available from the native default outfit. Supported additional acto
 their existing animation and follow the replacement owner model. This is a
 visual preview without cross-character clothing or crafting; the download uses
 the currently selected mix.
+
+Transparent parts of an RK actor share its sort depth. Within the same draw
+queue the Android 11.6.0o renderer submits visible parts in descending source
+mesh order, including after a wardrobe change. Fluttershy's Seabreeze glasses
+(mesh 84) illustrate why this matters. Her open eyes (95) draw first. All four
+Seabreeze bodies (85, 89, 90, 92) draw before the glasses. Earlier bodies draw
+after the glasses and can leave part of the lens showing the background because
+the lens writes depth. Rotating the camera must preserve that outfit-dependent
+result even when the parts have different bounding spheres.
+
+ATP prepares that submission order once for each actor. Interactive and wardrobe
+nodes carry their RK indices. Plain models, including additional actors, keep the
+source order of the surviving meshes in the glTF primitive list. For a free orbit,
+the viewer projects each actor's origin into the current camera to place separate
+actors back to front. Actors at equal depth keep their scene submission order.
+Particle and reward overlays retain their own draw layers.
 
 ## Tests
 
@@ -289,9 +310,7 @@ operational decision. ATP adds no upload,
 cleanup, native-resource downloader, game-object resolver or native parser.
 Production R2/CDN delivery and cache behavior have not been accepted by these tests.
 
-The initial production release uses `eventBinding` version 2. Coordinate the
-first release of this viewer with the matching game-data producer: make the
-viewer available before publishing its first v2 catalogue and referenced assets.
+This viewer reads schema 4 catalogues with version 2 animation event bindings.
 
 The catalogue is fetched when opening the viewer with `credentials: omit`;
 Three.js and WebGL initialize at that point. Requests use ATP's shared
@@ -304,8 +323,9 @@ owned by ATP.
 The reader accepts catalogue versions 1, 2, 3 and 4. Version 2 is required for an
 additional actor or a native material UV clock; a plain catalogue remains version
 1. Version 3 adds the optional native interaction profile below. Version 4 adds
-per-model animation event bindings alongside reusable skeletal GLBs. The initial
-production contract uses version 2 of these bindings.
+per-model animation event bindings alongside reusable skeletal GLBs. Version 2 bindings, version 1 interaction records and known callback records can carry
+additional descriptive fields. The viewer validates the fields it consumes,
+including the referenced animations, eye states and effects.
 The same upload reference checks include the additional actor's model and clips.
 
 Schema 4 can store shared animation references once in the optional top-level
@@ -340,9 +360,10 @@ structures plus small extras:
   visibility is applied before material setup, camera fitting or first render.
 - `atpNativeDepth`: native material depth test/write flags not represented by
   standard glTF material fields.
-- `atpNativeUVClock`: the reviewed native hair controller's initial value, speed
-  and range. Its texture offset uses `KHR_texture_transform`; a shared runtime
-  clock reproduces the native update and reset-at-maximum rule.
+- `atpNativeUVClock` carries a positive speed, an initial value, a reset value
+  and an upper threshold. When an update exceeds the threshold, the shared
+  clock takes the declared reset value. Zero and negative source speeds keep
+  the authored `KHR_texture_transform` offset and omit the clock.
 - `atpNativeMane: 1`: the reviewed 11.6.0.2 ordinary hair program. ATP uses the
   same phase for UV motion and vertex displacement before skinning.
 
@@ -364,8 +385,9 @@ one native pose calculation for each mixer time. The final frame
 remains held through the existing clip duration, and completion/Reset behavior
 is unchanged. This does not implement the game's multi-layer animation or queues.
 
-Older clips without `nativeSampling` continue to use STEP. Invalid or unknown
-sampling metadata is rejected rather than silently downgraded. Ordinary glTF
+Older clips without `nativeSampling` continue to use STEP. Version 2 sampling
+records can carry extra metadata. An unsupported version or an invalid sample
+accessor fails clip loading. Ordinary glTF
 viewers can still read the standard STEP tracks in new files. Regenerate local
 game-data output to exercise native interpolation; existing GLBs do not contain
 the original compressed quaternion lengths and cannot recover them from matrices.
@@ -456,10 +478,21 @@ fallback when the producer cannot validate that action or all of its events.
 
 The reviewed `mlp_arena_pony_defeat_02` event renders the original embedded
 texture and finite particle parameters as an additive, camera-facing effect
-at the model origin. No head-bone attachment or replacement artwork is guessed.
+at the model origin. The viewer reads positive finite lifetime, time warp and
+speed and particle count from the particle definition. A burst draws the live
+particles as instances of one textured plane, each with its own transform and RGBA.
 A native dizzy action with no such event does not acquire synthetic stars.
 Normal clip completion restores the rest pose/default eyes and lets an active
 particle burst finish. Reset, replacing an action and closing clear the effects.
+Eligible model rows can also reference a shared `princessReward` asset. Its
+callback belongs to the character controller and fires at native frame 90 of
+`gen_interact_centre_01`. The real-time viewer and WebP export read the same
+six shard sprites, bounce trajectories, shadows and particle artwork. Each
+reward emitter reads its own particle count. A positive integer limits total
+emissions and `-1` allows continuous emission during its owner’s lifetime. A shared
+skeletal animation can therefore play without granting its callback to every
+consumer of that clip.
+
 Eyes, effects, poses, material clocks and companions share the existing paused
 page clock and resource lifecycle. The producer's source evidence and exclusions
 are described in game-data's `docs/3d-resource-associations.md`.
@@ -471,7 +504,7 @@ selection belong to game-data; a missing catalogue identity closes the viewer
 while leaving its 3D button available.
 Full creator packages, recursive companions, general native event
 execution, task scenes and character-family action sorting are outside the viewer. One explicitly declared additional actor is supported as described above.
-Only the versioned parent EyeSet/SubObject/finite-emitter profile described here executes.
+The supported callbacks are the versioned parent EyeSet/SubObject/finite-emitter profile and the model-bound princess reward described above.
 Unknown events, unresolved event dependencies and eventful independent companions
 are rejected rather than silently rendered without their behavior. The inactive
 horn surface uses an alpha mask. Hair uses the verified UV clock, and the

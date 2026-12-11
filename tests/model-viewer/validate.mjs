@@ -24,7 +24,8 @@ const references = new Map()
 function record(ref, name, kind = 'model') {
     const legacy = ref.path === `models/3d/${ref.sha256}.glb`
     const named = kind !== 'wardrobe' && typeof name === 'string' && name.length > 0 && !/[^A-Za-z0-9_-]/.test(name)
-        && ref.path === `models/3d/${kind === 'animation' ? 'anim/' : ''}${ref.sha256}/${name}.glb`
+        && (ref.path === `models/3d/${ref.sha256}/${name}.glb`
+            || kind === 'animation' && ref.path === `models/3d/anim/${ref.sha256}/${name}.glb`)
     const fixed = kind === 'model' && typeof name === 'string' && name.length > 0 && !/[^A-Za-z0-9_-]/.test(name)
         && ref.path === `models/3d/${name}.glb`
     const wardrobe = kind === 'wardrobe' && typeof name === 'string' && name.length > 0 && !/[^A-Za-z0-9_-]/.test(name)
@@ -39,6 +40,7 @@ function record(ref, name, kind = 'model') {
 for (const [identity, model] of Object.entries(catalogue.models)) {
     record(model, identity)
     if (model.wardrobe) record(model.wardrobe, identity, 'wardrobe')
+    if (model.princessReward) record(model.princessReward, undefined)
     for (const value of model.animations) {
         const animation = animationRef(value)
         record(animation, animation.id, 'animation')

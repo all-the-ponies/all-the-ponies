@@ -5,6 +5,7 @@ import { loadGLB, disposeGLTF, type AnimationRef } from '../../src/components/mo
 import { prepareNativeEyes } from '../../src/components/model-viewer/interactions'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { downloadModel } from '../../src/components/model-viewer/download'
+import { loadActor, prepareActor, type ActorModel } from '../../src/components/model-viewer/animation'
 
 for (const [vertices, componentType] of [[65535, 5123], [65536, 5125], [65537, 5125]]) {
     test(`GLB download preserves ${vertices} retained vertices with index component type ${componentType}`, async () => {
@@ -26,14 +27,14 @@ for (const [vertices, componentType] of [[65535, 5123], [65536, 5125], [65537, 5
             extras: {atpRig: {version: 1, key: 'a'.repeat(64), parents: [-1], jointNodes: [1],
                 coordinateSystem: 'glTF'}},
         }
-        const model = {scene, parser: {json,
+        const model = {scene, animations: [], parser: {json,
             associations: new Map([[root, {nodes: 0}], [joint, {nodes: 1}]]),
             getDependency: async (type: string, index: number) => {
                 assert.equal(type, 'buffer'); assert.equal(index, 0)
                 return binary
             },
         }} as unknown as GLTF
-        const result = await downloadModel(model, new Set([2]), [], new AbortController().signal, () => {})
+        const result = await downloadModel(prepareActor(model, json.extras.atpRig.key), new Set([2]), [], new AbortController().signal, () => {})
         const jsonLength = new DataView(result).getUint32(12, true)
         const document = JSON.parse(new TextDecoder().decode(new Uint8Array(result, 20, jsonLength)))
         const primitive = document.meshes[0].primitives[0]
@@ -88,9 +89,9 @@ test('viewer uses standard weights while client download preserves native attrib
     for (const chunk of chunks) {bytes.set(chunk, offset); offset += chunk.length}
     const fetch = globalThis.fetch
     globalThis.fetch = async () => new Response(data)
-    let model: GLTF | undefined
+    let model: ActorModel | undefined
     try {
-        model = await loadGLB({path: 'models/3d/native.glb', bytes: data.byteLength, sha256: 'a'.repeat(64), rigKey: 'a'.repeat(64)}, new AbortController().signal)
+        model = await loadActor({path: 'models/3d/native.glb', bytes: data.byteLength, sha256: 'a'.repeat(64), rigKey: 'a'.repeat(64)}, new AbortController().signal)
         const mesh = model.scene.children.find(object => object instanceof SkinnedMesh) as SkinnedMesh
         model.scene.updateMatrixWorld(true)
         const rest = mesh.getVertexPosition(0, new Vector3()).applyMatrix4(mesh.matrixWorld)
@@ -174,14 +175,14 @@ function exportFixture() {
     function model() {
         const scene = new Scene(), root = new Object3D(), joint = new Object3D()
         root.add(joint); scene.add(root)
-        return {scene, scenes: [scene], animations: [], parser: {json,
+        return prepareActor({scene, scenes: [scene], animations: [], parser: {json,
             associations: new Map([[root, {nodes: 0}], [joint, {nodes: 1}]]),
             getDependency: async (type: string, index: number) => {
                 assert.equal(type, 'buffer', 'export must not read a preview texture that may already be disposed')
                 assert.equal(index, 0)
                 return binary().buffer
             },
-        }} as unknown as GLTF
+        }} as unknown as GLTF, json.extras.atpRig.key)
     }
     return {json, bytes, attribute, glb, model}
 }
@@ -190,6 +191,18 @@ function exportedJson(bytes: ArrayBuffer) {
     const size = new DataView(bytes).getUint32(12, true)
     return JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, size)))
 }
+
+test('a replaced fixed-name actor with the same byte length is rejected at load', async () => {
+    const f = exportFixture()
+    const ref = {path: 'models/3d/Pony_Test.glb', sha256: 'b'.repeat(64), rigKey: f.json.extras.atpRig.key, bytes: f.glb().byteLength}
+    f.json.extras.atpRig.key = 'c'.repeat(64)
+    const replacement = f.glb()
+    assert.equal(replacement.byteLength, ref.bytes)
+    const fetch = globalThis.fetch
+    globalThis.fetch = async () => new Response(replacement)
+    try { await assert.rejects(loadActor(ref, new AbortController().signal), /Model rig identity mismatch/) }
+    finally { globalThis.fetch = fetch }
+})
 
 for (const duplicateNames of [false, true]) for (const initiallyVisible of [false, true]) {
     test(`download preserves ${duplicateNames ? 'duplicate' : 'distinct'} named submeshes initially ${initiallyVisible ? 'visible' : 'hidden'}`, async () => {
@@ -225,10 +238,10 @@ for (const duplicateNames of [false, true]) for (const initiallyVisible of [fals
             assert.ok(resources.has(path), `unexpected resource ${path}`)
             return new Response(resources.get(path))
         }
-        let model: GLTF | undefined, exported: GLTF | undefined
+        let model: ActorModel | undefined, exported: GLTF | undefined
         try {
             const signal = new AbortController().signal
-            model = await loadGLB(modelRef, signal)
+            model = await loadActor(modelRef, signal)
             await prepareNativeEyes(model, signal)
             const bytes = await downloadModel(model, new Set(initiallyVisible ? [2, 3, 4] : [2]), [animationRef], signal, () => {})
             exported = await loadGLB(ref(bytes), signal)

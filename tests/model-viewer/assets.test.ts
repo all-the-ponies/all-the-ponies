@@ -216,9 +216,11 @@ test('animation directory validates digest and native name without changing mode
     globalThis.fetch = async input => Response.json(new Request(input).url.includes('manifest.json')
         ? manifestFor(catalogue) : catalogue)
     assert.deepEqual(await resolveModel('Pony_Test', signal()), selected)
+    animation.path = `models/3d/${digest}/move.glb`
+    assert.deepEqual(await resolveModel('Pony_Test', signal()), selected)
     for (const path of [`models/3d/anim/${'c'.repeat(64)}/move.glb`,
         `models/3d/anim/${digest}/other.glb`, `models/3d/anim/${digest}/../move.glb`,
-        `models/3d/anim/${digest}/move%2F.glb`, `models/3d/${digest}/move.glb`]) {
+        `models/3d/anim/${digest}/move%2F.glb`, `models/3d/${digest}/other.glb`]) {
         animation.path = path
         await assert.rejects(resolveModel('Pony_Test', signal()), /resource path/)
     }
@@ -288,8 +290,8 @@ test('catalogue v3 explicitly enables only exported native click and dizzy ident
 
 
 test('catalogue event bindings and preferred clips require valid explicit references', async () => {
-    const interactions = {version: 1, clickAnimations: []}
-    const animation = {...model.animations[0], eventBinding: {version: 2, events: [], visibility: [
+    const interactions = {version: 1, clickAnimations: [], label: 'Click actions'}
+    const animation = {...model.animations[0], eventBinding: {version: 2, events: [], label: 'Visibility', visibility: [
         {meshName: 'umbrella', times: [0], values: [true]},
     ]}}
     const selected = {...model, animations: [animation], interactions, preferredAnimations: ['move']}
@@ -354,4 +356,28 @@ test('compact animation references reject old schemas, invalid indices and ambig
     catalogue = {schemaVersion: 4, animationAssets: [{...model.animations[0], rigKey: 'c'.repeat(64)}],
         models: {Pony_Test: {...model, animations: [0]}}}
     await assert.rejects(resolveModel('Pony_Test', signal()), /rig is incompatible/)
+})
+
+test('only actors that reference a malformed shared animation entry fail to resolve', async () => {
+    const catalogue = {schemaVersion: 4, animationAssets: [model.animations[0], null], models: {
+        Pony_Test: {...model, animations: [0]}, Pony_Other: {...model, animations: [1]},
+    }}
+    globalThis.fetch = async input => Response.json(new Request(input).url.includes('manifest.json')
+        ? manifestFor(catalogue) : catalogue)
+    assert.deepEqual(await resolveModel('Pony_Test', signal()), model)
+    await assert.rejects(resolveModel('Pony_Other', signal()), /animation identity/)
+})
+
+test('the princess reward is an owner binding to a local immutable GLB and a playable animation', async () => {
+    const reward = {sha256: digest, bytes: 42, path: `models/3d/${digest}.glb`, animation:'move', modelScale:1.5, frame:90}
+    const resolve = async (binding: typeof reward, schemaVersion = 4) => {
+        const catalogue = {schemaVersion, models:{Pony_Test:{...model,princessReward:binding}, Pony_Other:model}}
+        globalThis.fetch = async input => Response.json(new Request(input).url.includes('manifest.json') ? manifestFor(catalogue) : catalogue)
+        assert.equal((await resolveModel('Pony_Other', signal()))?.princessReward, undefined)
+        return resolveModel('Pony_Test', signal())
+    }
+    assert.deepEqual((await resolve(reward))?.princessReward,reward)
+    await assert.rejects(resolve(reward, 3), /princess reward binding/)
+    await assert.rejects(resolve({...reward, path:'https://example.com/any.glb'}), /princess reward binding/)
+    await assert.rejects(resolve({...reward, animation:'absent'}), /princess reward binding/)
 })

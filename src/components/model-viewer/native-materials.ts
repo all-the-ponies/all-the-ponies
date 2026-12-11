@@ -1,10 +1,12 @@
-import { Mesh, MeshBasicMaterial, NoColorSpace, SkinnedMesh, Texture } from 'three'
-import type { RenderItem } from 'three'
+import { Mesh, MeshBasicMaterial, NoColorSpace, SkinnedMesh, Texture, Vector4 } from 'three'
+import type { Camera, Object3D, RenderItem } from 'three'
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
 
-export function applyNativeDepth(model: GLTF) {
+export function prepareNativeDraw(model: GLTF) {
+    const parents = new Set<Object3D>()
     model.scene.traverse(object => {
         if (!(object instanceof Mesh)) return
+        if (object instanceof SkinnedMesh) parents.add(object.parent!)
         for (const material of [object.material].flat()) {
             const depth = material.userData.atpNativeDepth
             if (depth === undefined) continue
@@ -15,24 +17,41 @@ export function applyNativeDepth(model: GLTF) {
             material.depthTest = depth.test
         }
     })
+    // Interactive meshes have RK indices. Plain actors store surviving packets
+    // as glTF primitives in source order. Both submit highest first.
+    const index = (mesh: SkinnedMesh): number =>
+        mesh.userData.atpNativeMeshIndex ?? model.parser.associations.get(mesh)!.primitives!
+    for (const parent of parents) {
+        const packets = parent.children.filter(child => child instanceof SkinnedMesh)
+        packets.sort((a, b) => index(b) - index(a))
+        let next = 0
+        parent.children.forEach((child, slot) => {
+            if (child instanceof SkinnedMesh) parent.children[slot] = packets[next++]!
+        })
+    }
 }
 
-/** Preserve Three's transparent sort, using native submission order only at a tied depth. */
-export function nativeTransparentSort(a: RenderItem, b: RenderItem) {
-    if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder
-    if (a.renderOrder !== b.renderOrder) return a.renderOrder - b.renderOrder
-    if (a.z !== b.z) return b.z - a.z
-    const left = a.object, right = b.object
-    if (a.material.transparent && b.material.transparent
-        && left instanceof SkinnedMesh && right instanceof SkinnedMesh
-        && left.skeleton && left.skeleton === right.skeleton) {
-        const leftIndex = left.userData.atpNativeMeshIndex
-        const rightIndex = right.userData.atpNativeMeshIndex
-        if (Number.isInteger(leftIndex) && Number.isInteger(rightIndex) && leftIndex !== rightIndex) {
-            return rightIndex - leftIndex
-        }
+/** The free camera projects one origin per RK actor. Stable depth ties retain submission order. */
+export function nativeTransparentSort(camera: Camera) {
+    const point = new Vector4()
+    function depth(item: RenderItem, owner: Object3D) {
+        if (owner === item.object) return item.z
+        // WebGLRenderer sorts by clip-space z, before perspective division.
+        point.setFromMatrixPosition(owner.matrixWorld)
+            .applyMatrix4(camera.matrixWorldInverse)
+            .applyMatrix4(camera.projectionMatrix)
+        return camera.reversedDepth ? -point.z : point.z
     }
-    return a.id - b.id
+    function owner(item: RenderItem) {
+        const mesh = item.object
+        return mesh instanceof SkinnedMesh ? mesh.parent! : mesh
+    }
+    return (a: RenderItem, b: RenderItem) => {
+        if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder
+        if (a.renderOrder !== b.renderOrder) return a.renderOrder - b.renderOrder
+        const left = owner(a), right = owner(b)
+        return left === right ? 0 : depth(b, right) - depth(a, left)
+    }
 }
 
 const maneVertex = `
@@ -85,7 +104,7 @@ transformed -= atpManeOffset(-position);
 }
 
 /** The native Pony controller shares one CPU clock across its hair materials. */
-export function nativeUVClock(model: GLTF) {
+export function nativeUVClock(model: GLTF, phase?: {clock: number, offsets: number[]}) {
     type Clock = { version: 1, initial: number, speed: number, min: number, max: number }
     let settings: Clock | undefined
     let animatedMane = false
@@ -113,7 +132,7 @@ export function nativeUVClock(model: GLTF) {
             }
             if (value === undefined) continue
             if (value?.version !== 1 || ![value.initial, value.speed, value.min, value.max].every(Number.isFinite)
-                || value.speed <= 0 || value.min > value.max) {
+                || value.speed <= 0) {
                 throw new Error('Invalid native material clock')
             }
             if (settings && (['initial', 'speed', 'min', 'max'] as const).some(key => settings![key] !== value[key])) {
@@ -124,7 +143,8 @@ export function nativeUVClock(model: GLTF) {
             textures.add(map)
         }
     })
-    let clock = settings?.initial ?? 0
+    let clock = phase?.clock ?? settings?.initial ?? 0
+    if (phase) [...textures].forEach((texture, i) => { texture.offset.y = phase.offsets[i]! })
     return {
         active: Boolean(settings),
         animatedMane,
