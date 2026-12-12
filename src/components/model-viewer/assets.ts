@@ -48,10 +48,16 @@ export interface ModelRef extends ActorRef {
 const cataloguePath = 'models_3d.json'
 const digestPattern = /^[a-f0-9]{64}$/
 
+type AnimationBinding = [clip: number] | [clip: number, events: number, targets: [string, number][]]
+
 interface Catalogue {
     schemaVersion: number
     models: Record<string, ModelRef>
     animationAssets?: AnimationRef[]
+    animationBindings?: AnimationBinding[]
+    animationEvents?: Omit<NonNullable<AnimationRef['eventBinding']>, 'visibility'>[]
+    visibilityCurves?: Omit<VisibilityCurve, 'meshName'>[]
+    bound: Map<number, AnimationRef>
     resolved: Set<string>
 }
 
@@ -211,31 +217,54 @@ function forgetCatalogue(request: CatalogueRequest) {
 
 function readCatalogue(value: unknown): Catalogue {
     const catalogue = value as Catalogue
-    check([1, 2, 3, 4].includes(catalogue?.schemaVersion) && catalogue.models && typeof catalogue.models === 'object'
+    check([1, 2, 3, 4, 5].includes(catalogue?.schemaVersion) && catalogue.models && typeof catalogue.models === 'object'
         && !Array.isArray(catalogue.models), 'Unsupported 3D catalogue')
     const table = catalogue.animationAssets
-    if (Object.prototype.hasOwnProperty.call(catalogue, 'animationAssets')) {
+    if (catalogue.schemaVersion === 5) {
+        check(Array.isArray(table) && Array.isArray(catalogue.animationBindings)
+            && Array.isArray(catalogue.animationEvents) && Array.isArray(catalogue.visibilityCurves),
+            'Missing shared animation data')
+    } else if (Object.prototype.hasOwnProperty.call(catalogue, 'animationAssets')) {
         check(catalogue.schemaVersion === 4, 'Compact animation assets require catalogue version 4')
         check(Array.isArray(table), 'Invalid animation asset table')
     }
     catalogue.resolved = new Set()
+    catalogue.bound = new Map()
     return catalogue
+}
+
+function tableEntry<T>(table: T[] | undefined, index: number, label: string): T {
+    check(table && Number.isSafeInteger(index) && index >= 0 && index < table.length, `Invalid ${label} reference`)
+    return table[index]!
+}
+
+function animationAt(catalogue: Catalogue, index: number): AnimationRef {
+    const assets = catalogue.animationAssets
+    if (catalogue.schemaVersion !== 5) return tableEntry(assets, index, 'compact animation asset')
+    const cached = catalogue.bound.get(index)
+    if (cached) return cached
+    const row = tableEntry(catalogue.animationBindings, index, 'animation binding')
+    check(Array.isArray(row) && (row.length === 1 || row.length === 3), 'Invalid animation binding')
+    const clip = tableEntry(assets, row[0], 'animation asset')
+    if (row.length === 1) return clip
+    const events = tableEntry(catalogue.animationEvents, row[1], 'animation events')
+    check(Array.isArray(row[2]), 'Invalid visibility targets')
+    const visibility = row[2].map(([meshName, curve]) => ({
+        ...tableEntry(catalogue.visibilityCurves, curve, 'visibility curve'), meshName,
+    }))
+    const animation = {...clip, eventBinding: {...events, visibility}}
+    catalogue.bound.set(index, animation)
+    return animation
 }
 
 function catalogueModel(catalogue: Catalogue, identity: string): ModelRef | null {
     if (!Object.prototype.hasOwnProperty.call(catalogue.models, identity)) return null
     const model = catalogue.models[identity]
     if (catalogue.resolved.has(identity)) return model
-    const table = catalogue.animationAssets
-    function assetAt(index: unknown): AnimationRef {
-        check(catalogue.schemaVersion === 4 && table && Number.isSafeInteger(index)
-            && (index as number) >= 0 && (index as number) < table.length, 'Invalid compact animation asset reference')
-        return table[index as number]
-    }
     function expandAnimations(actor: ActorRef) {
         check(actor && Array.isArray(actor.animations), 'Invalid animation list')
         actor.animations = (actor.animations as unknown[]).map(item => {
-            if (typeof item === 'number') return assetAt(item)
+            if (typeof item === 'number') return animationAt(catalogue, item)
             check(item && typeof item === 'object' && !Array.isArray(item), 'Invalid animation reference')
             check(!Object.prototype.hasOwnProperty.call(item, 'asset'), 'Invalid compact animation reference')
             return item as AnimationRef
@@ -255,14 +284,14 @@ function catalogueModel(catalogue: Catalogue, identity: string): ModelRef | null
     }
     if (Object.prototype.hasOwnProperty.call(model, 'interactions')) {
         const value = model.interactions
-        check([3, 4].includes(catalogue.schemaVersion) && value?.version === 1, 'Unsupported interaction controller')
+        check(catalogue.schemaVersion >= 3 && value?.version === 1, 'Unsupported interaction controller')
         check(Array.isArray(value.clickAnimations) && new Set(value.clickAnimations).size === value.clickAnimations.length
             && value.clickAnimations.every(id => ids.has(id)), 'Invalid click animation reference')
         check(value.dizzyAnimation === undefined || ids.has(value.dizzyAnimation), 'Invalid dizzy animation reference')
     }
     if (model.princessReward !== undefined) {
         const reward = model.princessReward
-        check(catalogue.schemaVersion === 4 && reward && digestPattern.test(reward.sha256) && reward.path === `models/3d/${reward.sha256}.glb`
+        check(catalogue.schemaVersion >= 4 && reward && digestPattern.test(reward.sha256) && reward.path === `models/3d/${reward.sha256}.glb`
             && Number.isSafeInteger(reward.bytes) && reward.bytes > 0 && ids.has(reward.animation)
             && Number.isSafeInteger(reward.frame) && reward.frame >= 0
             && Number.isFinite(reward.modelScale) && reward.modelScale > 0, 'Invalid princess reward binding')
@@ -271,7 +300,7 @@ function catalogueModel(catalogue: Catalogue, identity: string): ModelRef | null
         && new Set(model.preferredAnimations).size === model.preferredAnimations.length
         && model.preferredAnimations.every(id => ids.has(id)), 'Invalid preferred animation reference')
     if (model.animations.some(animation => animation.eventBinding !== undefined))
-        check(catalogue.schemaVersion === 4 && model.interactions !== undefined, 'Animation event bindings require the native controller and catalogue version 4')
+        check(catalogue.schemaVersion >= 4 && model.interactions !== undefined, 'Animation event bindings require the native controller and catalogue version 4 or later')
     catalogue.resolved.add(identity)
     return model
 }

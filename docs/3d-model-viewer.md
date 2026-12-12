@@ -200,7 +200,7 @@ with the back button at the right. The parts scroll fills the space between
 the header and the current outfit.
 
 The pony viewer loads `model.wardrobe` only when its controls are opened. This
-optional schema-4 asset uses `models/3d/<ObjectID>_wardrobe_<sha256>.glb`, matching
+optional asset uses `models/3d/<ObjectID>_wardrobe_<sha256>.glb`, matching
 its owning model's Object ID and the bundle's digest. It uses the same rig and
 shared animation references as the normal model. Old catalogues without it keep
 working; costume pages retain their pre-generated complete previews.
@@ -278,12 +278,9 @@ name, and preserve an animation when its content changes. Shared clips retain th
 across characters. Internal additional actors without a game Object ID keep
 their flat `models/3d/<sha256>.glb` model key. The reader also accepts previous
 flat SHA keys and SHA-directory model keys. Names use
-ASCII letters, digits, underscores and hyphens; unsupported names are diagnosed
-by the generator rather than silently rewritten.
-The current upstream game-data version must include that change before this
-consumer has generated game resources to display.
+ASCII letters, digits, underscores and hyphens. The generator reports unsupported names.
 
-Its existing sync process validates the catalogue's local references, uploads
+The game-data sync process validates the catalogue's local references, uploads
 referenced GLBs first, then the catalogue, and finally the root manifest. The
 manifest records the hash of the **uploaded, reserialized** catalogue JSON.
 
@@ -314,8 +311,6 @@ operational decision. ATP adds no upload,
 cleanup, native-resource downloader, game-object resolver or native parser.
 Production R2/CDN delivery and cache behavior have not been accepted by these tests.
 
-This viewer reads schema 4 catalogues with version 2 animation event bindings.
-
 The catalogue is fetched when opening the viewer with `credentials: omit`;
 Three.js and WebGL initialize at that point. Requests use ATP's shared
 `fetchAsset` source selection, including the development proxy. Catalogue resolution
@@ -324,22 +319,23 @@ external buffer/image URIs inside GLBs are rejected. Hosting must allow browser
 GET/CORS and deliver GLB bytes unchanged. CSP/cache/deployment policies remain
 owned by ATP.
 
-The reader accepts catalogue versions 1, 2, 3 and 4. Version 2 is required for an
-additional actor or a native material UV clock; a plain catalogue remains version
-1. Version 3 adds the optional native interaction profile below. Version 4 adds
-per-model animation event bindings alongside reusable skeletal GLBs. Version 2 bindings, version 1 interaction records and known callback records can carry
-additional descriptive fields. The viewer validates the fields it consumes,
-including the referenced animations, eye states and effects.
-The same upload reference checks include the additional actor's model and clips.
+ATP reads catalogue schemas 1 through 5. Schema 2 added additional actors and
+native material UV clocks, schema 3 added interactions, and schema 4 added
+model-specific event bindings. Older inline animation references still work.
+In schema 4, integers in an actor's `animations` list index `animationAssets`
+directly. Each entry includes its optional `eventBinding`.
 
-Schema 4 can store shared animation references once in the optional top-level
-`animationAssets` array. Each entry is a complete animation reference, including
-its optional `eventBinding`. A model or additional actor's `animations` list then
-uses integer table indices or legacy inline references. Only identical complete
-references are shared, preserving each model's event targets. The reader expands
-only the selected model and its additional actor, reuses the table objects, and
-applies the same resource, animation ID and rig checks. Compact references require
-schema 4; invalid indices, missing tables and binding wrappers are rejected.
+In schema 5 those integers index `animationBindings`. A row is either `[clip]`
+or `[clip, events, targets]`. Both forms use `clip` to index `animationAssets`.
+In the longer form, `events` selects a version 2 record from `animationEvents`
+and `targets` lists `[meshName, curve]` pairs. Each `curve` indexes
+`visibilityCurves`, so differently named meshes can share key times and values.
+
+The browser parses the full catalogue JSON once per load. It expands animation
+references only for the selected model and its additional actor, reusing
+resolved bindings within that catalogue. ATP checks the referenced keys,
+animation IDs and rigs, then binds tracks when the clip is loaded. It accepts
+additional descriptive fields on known bindings, interactions and callbacks.
 
 ## Model and animation boundary
 
@@ -357,7 +353,7 @@ structures plus small extras:
 - `atpClip`: native FPS, frame count and duration; optional `nativeSampling`
   version 2 references glTF-space FLOAT VEC3 positions and VEC4 raw XYZW quaternion
   accessors in frame-major, joint-major order. Model-specific callbacks and
-  visibility curves live in catalogue animation `eventBinding` entries.
+  visibility curves come from the catalogue.
 - `atpInteractions`: model-side native eye and SubObject mesh indices, hidden
   node indices and any embedded finite emitter definitions/textures. Nodes outside the
   default scene are loaded explicitly with the same skeleton; their declared
@@ -549,11 +545,10 @@ The contributor sourced `ui/icons/info-icon.png` from the game's CollectionFashi
 
 ### Native SubObject visibility and shared clips
 
-game-data keeps skeletal animation GLBs reusable across models. Both cached and
-uncached conversion emit model-specific `eventBinding: {version: 2, events: [...],
-visibility: [...]}` on each event-bearing catalogue animation reference. `events`
-contains EyeSet expression/blink settings and finite Emitter callbacks. The
-`visibility` array follows this shape:
+ATP resolves each event-bearing animation to a model-specific
+`eventBinding: {version: 2, events: [...], visibility: [...]}`.
+`events` contains EyeSet expression/blink settings and finite Emitter callbacks.
+Each `visibility` entry names its target mesh and provides a Boolean curve.
 
 ```json
 [{"meshName": "wings", "times": [0, 1.5, 3], "values": [false, true, false]}]

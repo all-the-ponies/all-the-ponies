@@ -7,12 +7,14 @@ const root = path.resolve(process.argv[2] || 'tests/model-viewer/generated')
 const catalogue = JSON.parse(await fs.readFile(path.join(root, 'models_3d.json'), 'utf8'))
 const table = catalogue.animationAssets
 if (Object.prototype.hasOwnProperty.call(catalogue, 'animationAssets')
-    && (catalogue.schemaVersion !== 4 || !Array.isArray(table))) {
-    throw new Error('Animation asset tables require catalogue version 4')
+    && (![4, 5].includes(catalogue.schemaVersion) || !Array.isArray(table))) {
+    throw new Error('Invalid animation asset table')
 }
 function animationRef(value) {
     if (typeof value === 'number') {
-        if (catalogue.schemaVersion !== 4 || !table || !Number.isSafeInteger(value)
+        // Only the clip column of a schema 5 binding references a GLB.
+        if (catalogue.schemaVersion === 5) value = catalogue.animationBindings[value]?.[0]
+        if (!table || !Number.isSafeInteger(value)
             || value < 0 || value >= table.length) throw new Error('Invalid compact animation asset reference')
         value = table[value]
     }

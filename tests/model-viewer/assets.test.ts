@@ -334,6 +334,30 @@ test('schema 4 expands compact refs with bindings and shares table objects with 
     assert.deepEqual(result.additionalActor!.model.animations, [base])
 })
 
+test('schema 5 resolves only selected bindings and preserves per-model mesh names', async () => {
+    const base = model.animations[0]
+    const events = [{type: 'EyeSet', frame: 0, state: 'Open', enableBlink: true}]
+    const curve = {times: [0, .5], values: [false, true]}
+    const actor = (index: number) => ({...model, animations: [index], interactions: {version: 1, clickAnimations: []}})
+    const catalogue = {
+        schemaVersion: 5, animationAssets: [base], animationEvents: [{version: 2, events}],
+        visibilityCurves: [curve], animationBindings: [
+            [0], [0, 0, [['Apple', 0]]], [0, 0, [['Pear', 0]]], [0, 0, [['Bad', -1]]],
+        ],
+        models: {Plain: actor(0), Apple: actor(1), Pear: actor(2), Bad: actor(3)},
+    }
+    globalThis.fetch = async input => Response.json(new Request(input).url.includes('manifest.json')
+        ? manifestFor(catalogue) : catalogue)
+    assert.deepEqual((await resolveModel('Plain', signal()))!.animations, [base])
+    for (const meshName of ['Apple', 'Pear', 'Apple']) {
+        const selected = (await resolveModel(meshName, signal()))!
+        assert.deepEqual(selected.animations, [{...base, eventBinding: {
+            version: 2, events, visibility: [{meshName, ...curve}],
+        }}])
+    }
+    await assert.rejects(resolveModel('Bad', signal()), /curve/i)
+})
+
 test('compact animation references reject old schemas, invalid indices and ambiguous binding wrappers', async () => {
     let catalogue: any
     globalThis.fetch = async input => Response.json(new Request(input).url.includes('manifest.json')
