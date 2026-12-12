@@ -21,14 +21,22 @@ export async function loadBoundClip(actor: ActorModel, ref: AnimationRef, signal
     finally { disposeGLTF(source) }
 }
 
-export function startNativeClip(mixer: AnimationMixer, clip: BoundAnimation, repeat: boolean,
-    eyes: Awaited<ReturnType<typeof prepareNativeEyes>>, effects: Awaited<ReturnType<typeof createNativeEmitters>> | undefined) {
+export function startNativeClip(mixer: AnimationMixer, clip: BoundAnimation,
+    eyes: Awaited<ReturnType<typeof prepareNativeEyes>>, effects: Awaited<ReturnType<typeof createNativeEmitters>> | undefined,
+    {repeat = false, seekable = true} = {}) {
     eyes?.useVisibility(clip.nativeVisibility)
+    let rewardChoices: number[] | undefined
     const events = nativeEventPlayback(clip.nativeEvents, clip.nativeFPS, {
-        reset() { eyes?.resetPlayback(); effects?.reset() },
+        reset(newCycle) {
+            if (newCycle) rewardChoices = undefined
+            eyes?.resetPlayback()
+            effects?.reset()
+        },
         apply(event, age) {
-            if (event.type === 'PrincessReward') effects!.reward!.trigger(age)
-            else if (event.type === 'Emitter') effects!.trigger(event.effect, age)
+            if (event.type === 'PrincessReward') {
+                if (seekable) rewardChoices ??= []
+                effects!.reward!.trigger(age, rewardChoices)
+            } else if (event.type === 'Emitter') effects!.trigger(event.effect, age)
             else eyes!.set(event)
         },
     })

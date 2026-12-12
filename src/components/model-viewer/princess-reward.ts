@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import {loadGLB, disposeGLTF, type PrincessRewardRef} from './assets'
+import {replayRandom} from './replay-random'
 
 type Frame = {rect: number[], offset: number[], uv: number[], ticks: number}
 type ParticleProfile = {texture: number, uv: number[], blend: 'alpha' | 'add', rate: number, lifetime: number,
@@ -80,19 +81,26 @@ function advanceSource(source: Source, seconds: number, random: () => number) {
 }
 
 export function createPrincessReward(d: Profile, textures: Map<number, THREE.Texture>, modelScale: number,
-    owner: THREE.Object3D, scene: THREE.Scene, random: () => number) {
+    owner: THREE.Object3D, scene: THREE.Scene, draw: () => number) {
     const group = new THREE.Group()
     group.name = 'native-princess-reward'
     group.scale.setScalar(1 / modelScale)
     scene.add(group)
     const meshes: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = []
     const origin = new THREE.Vector3()
+    let random = draw
     const sample = (range: number[]) => range[0] + (range[1] - range[0]) * random()
     const x0 = d.anchor.offset[0] * modelScale, y0 = d.anchor.offset[1] * modelScale
     const t = d.trajectory
-    let age = 0, used = 0, shards: Shard[] = [], firework: Source | undefined
-    function update(dt: number) {
+    let age = 0, elapsed = 0, used = 0, shards: Shard[] = [], firework: Source | undefined
+    // Keep the same integration steps when displaying, seeking or exporting a reward.
+    const dt = 1 / 60
+    function update(delta: number) {
         if (!shards.length && !firework) return
+        elapsed += delta
+        while (age + dt <= elapsed + 1e-10 && (shards.length || firework)) step()
+    }
+    function step() {
         age += dt
         shards = shards.filter(s => age < s.lifetime)
         for (const s of shards) {
@@ -109,13 +117,15 @@ export function createPrincessReward(d: Profile, textures: Map<number, THREE.Tex
         if (firework) advanceSource(firework, dt, random)
     }
     function reset() {
-        age = 0
+        age = elapsed = 0
+        random = draw
         shards = []
         firework = undefined
         for (const mesh of meshes) mesh.visible = false
     }
-    function trigger(elapsed: number) {
+    function trigger(elapsed: number, choices?: number[]) {
         reset()
+        if (choices) random = replayRandom(choices, draw)
         owner.getWorldPosition(group.position)
         firework = particleSource(d.firework)
         for (const definition of d.shards) for (let i=0; i<definition.count; i++) {
@@ -127,9 +137,7 @@ export function createPrincessReward(d: Profile, textures: Map<number, THREE.Tex
                 ground: ground[0] + Math.floor(random() * (ground[1] - ground[0] + 1)), bounces: 0,
                 lifetime: sample(d.lifecycle.autoRemoveSeconds), sparkle: particleSource(d.sparkle)})
         }
-        // Recreate the intervening physics ticks when the photo playhead jumps.
-        for (let remaining = elapsed; remaining > 1e-10 && (shards.length || firework); remaining -= 1 / 60)
-            update(Math.min(remaining, 1 / 60))
+        update(elapsed)
     }
     function quad(texture: number, uv: number[], x: number, y: number, w: number, h: number, order: number,
         alpha: number, angle: number, color?: number[], additive = false) {
@@ -226,7 +234,7 @@ export function princessRewardController(ref: PrincessRewardRef, owner: THREE.Ob
             throw error
         } finally { disposeGLTF(gltf) }
     }
-    return {ref,prepare,trigger: (elapsed: number) => reward!.trigger(elapsed),
+    return {ref,prepare,trigger: (elapsed: number, choices?: number[]) => reward!.trigger(elapsed, choices),
         update: (delta: number) => reward?.update(delta),
         render: (camera: THREE.Camera,height: number) => reward?.render(camera,height),
         reset: () => reward?.reset(), get active() {return !!reward?.active}, snapshot: () => reward?.snapshot(),

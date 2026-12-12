@@ -294,14 +294,14 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
         cycle += event.loopDelta
         // Three dispatches loop before evaluating tracks. Clear blink overrides
         // here, so the new cycle cannot inherit the preceding cycle's eye pose.
-        eventPlayback?.reset()
+        eventPlayback?.reset(cycle)
     }
     function start(clip: BoundAnimation, animation: AnimationRef) {
         selected = animation
         state.loading = false
         state.playing = true
         state.activeAnimation = animation.id
-        const playback = startNativeClip(mixer!, clip, loop, eyes, effects)
+        const playback = startNativeClip(mixer!, clip, eyes, effects, {repeat: loop})
         action = playback.action
         eventPlayback = playback.events
     }
@@ -311,9 +311,9 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
         const clip = clips.get(selected.id)
         if (!clip) return
         if (!state.playing) start(clip, selected)
-        eventPlayback!.reset()
+        if (!state.pose) cycle = loop ? Math.floor(time / clip.duration) : 0
+        eventPlayback!.reset(cycle)
         finished = false
-        cycle = loop ? Math.floor(time / clip.duration) : 0
         action!.reset().setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1).play()
         action!.time = loop ? time % clip.duration : Math.min(time, clip.duration)
         mixer!.update(0)

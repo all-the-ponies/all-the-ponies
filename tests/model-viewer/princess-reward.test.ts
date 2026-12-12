@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
 import {createPrincessReward, readPrincessRewardProfile} from '../../src/components/model-viewer/princess-reward'
+import {startNativeClip} from '../../src/components/model-viewer/playback'
 
 const frame = {rect:[0,0,8,8],offset:[-4,-4],uv:[0,0,1,1],ticks:1}
 const particle = {texture:0,uv:[0,0,1,1],blend:'add',rate:4,lifetime:.5,timeWarp:1,speed:1,scale:1,
@@ -45,6 +46,57 @@ test('the same native currency callback renders its shards, shadows and sparks, 
     assert.equal(scene.children.length,0)
 })
 
+test('a photo seek reuses the reward for this cycle, while a loop or replay draws a new one', () => {
+    let draw = .1
+    const owner = new THREE.Group(), scene = new THREE.Scene()
+    const reward = createPrincessReward(profile, new Map(), 1, owner, scene, () => draw)
+    const mixer = new THREE.AnimationMixer(owner)
+    const clip = Object.assign(new THREE.AnimationClip('reward', 2, []), {
+        nativeEvents: [{frame: 15, type: 'PrincessReward'}], nativeFPS: 15,
+    })
+    const play = () => startNativeClip(mixer, clip as any, undefined, {reward, reset: reward.reset} as any, {repeat: true}).events
+    try {
+        const events = play()
+        events.update(1.5)
+        const first = reward.snapshot().shards
+        assert.ok(first[0].x < 0)
+        draw = .9
+        events.reset()
+        events.update(.5)
+        assert.equal(reward.active, false)
+        events.update(1.5)
+        assert.deepEqual(reward.snapshot().shards, first)
+        events.update(1.5, 1)
+        const second = reward.snapshot().shards
+        assert.ok(second[0].x > 0)
+        draw = .1
+        events.update(1.25, 1)
+        events.reset()
+        events.update(1.5, 1)
+        assert.deepEqual(reward.snapshot().shards, second)
+        play().update(1.5)
+        assert.deepEqual(reward.snapshot().shards, first)
+    } finally { reward.dispose() }
+})
+
+test('reward physics and particle emission agree across refresh rates and photo seeks', () => {
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera()
+    const reward = createPrincessReward(profile, new Map(), 1, new THREE.Group(), scene, () => .5)
+    function pose() {
+        reward.render(camera, 512)
+        return scene.children[0]!.children.filter(mesh => mesh.visible).map(mesh => mesh.position.toArray())
+    }
+    try {
+        reward.trigger(8 / 15)
+        const target = pose()
+        for (const hz of [30, 60, 120]) {
+            reward.trigger(0)
+            for (let i = 0; i < 8 * hz / 15; i++) reward.update(1 / hz)
+            assert.deepEqual(pose(), target, `${hz} Hz`)
+        }
+    } finally { reward.dispose() }
+})
+
 test('either reward emitter can use a finite count or the native continuous sentinel', () => {
     const changed = structuredClone(profile)
     changed.firework.particleCount = -1
@@ -70,15 +122,22 @@ test('either reward emitter can use a finite count or the native continuous sent
 
 test('rate-based effects retain due emissions until a native pool slot is free', () => {
     const changed = structuredClone(profile)
-    Object.assign(changed.firework, {rate: 1, lifetime: .5, capacity: 1, ownerLifetime: 5})
+    Object.assign(changed.firework, {rate: 1, lifetime: 1.5, capacity: 1, ownerLifetime: 5})
+    for (const row of changed.firework.max) row[0] = 10
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera()
     const textures = new Map([0, 1, 2].map(index => [index, new THREE.Texture()]))
-    const reward = createPrincessReward(readPrincessRewardProfile(changed), textures, 1, new THREE.Group(), scene, () => .5)
+    let draw = .1
+    const reward = createPrincessReward(readPrincessRewardProfile(changed), textures, 1, new THREE.Group(), scene, () => draw)
+    function fireworkPositions() {
+        reward.render(camera, 512)
+        return scene.children[0]!.children.filter(mesh => mesh.visible && mesh.renderOrder === 103).map(mesh => mesh.position.x)
+    }
     try {
         reward.trigger(0)
-        reward.update(2.4)
-        reward.update(.55)
-        reward.render(camera, 512)
-        assert.equal(scene.children[0]!.children.filter(mesh => mesh.visible && mesh.renderOrder === 103).length, 1)
+        reward.update(1.25)
+        assert.deepEqual(fireworkPositions(), [1])
+        draw = .9
+        reward.update(.5)
+        assert.deepEqual(fireworkPositions(), [9])
     } finally { reward.dispose(); textures.forEach(texture => texture.dispose()) }
 })

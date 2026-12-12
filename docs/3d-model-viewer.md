@@ -497,6 +497,11 @@ emissions and `-1` allows continuous emission during its owner’s lifetime. A s
 skeletal animation can therefore play without granting its callback to every
 consumer of that clip.
 
+Reward physics and particles advance in 1/60-second steps during playback,
+photo seeks and WebP export. Scrubbing within a cycle reuses its random choices
+for the shards and particles. A new loop or replay draws fresh choices.
+WebP reuses one sequence across its three sampling passes.
+
 Eyes, effects, poses, material clocks and companions share the existing paused
 page clock and resource lifecycle. The producer's source evidence and exclusions
 are described in game-data's `docs/3d-resource-associations.md`.

@@ -11,6 +11,7 @@ import { createNativeEmitters } from './emitter'
 import { prepareNativeEyes } from './interactions'
 import { prepareNativeDraw, nativeTransparentSort, nativeUVClock } from './native-materials'
 import { loadBoundClip, startNativeClip } from './playback'
+import { replayRandom } from './replay-random'
 import { prepareWardrobe, type WardrobeProfile } from './wardrobe'
 import { maxWebPSeconds, turntableDegreesPerSecond, turntableSeconds, webpFPS, webpFrameTimes } from './webp-timing'
 
@@ -138,11 +139,7 @@ export async function renderWebP(capture: Capture, animations: AnimationRef[], s
 
     async function walkFrames(distance: number, receive: (scene: THREE.Scene, index: number) => void | Promise<void>) {
         signal.throwIfAborted()
-        let choice = 0
-        const random = () => {
-            if (choice === randomChoices.length) randomChoices.push(Math.random())
-            return randomChoices[choice++]!
-        }
+        const random = replayRandom(randomChoices, Math.random)
         const playback = animations.length ? await prepareSequence(capture, animations, signal, random) : undefined
         try {
             let lastYield = performance.now()
@@ -270,7 +267,7 @@ async function prepareSequence(capture: Capture, animations: AnimationRef[], sig
                 clip = await loadBoundClip(model, animation, signal, effects)
                 clips?.set(animation.id, clip)
             }
-            playing = startNativeClip(mixer, clip, false, eyes, effects)
+            playing = startNativeClip(mixer, clip, eyes, effects, {seekable: false})
             if (anchor) {
                 mixer.update(0)
                 anchor.beginClip(animation.id, animations[index]?.id)

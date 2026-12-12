@@ -156,21 +156,20 @@ export function nativeEvents(model: GLTF, events: NativeEvent[], frameCount: num
  * receive their age so seeking cannot leave stale effects or visibility.
  */
 export function nativeEventPlayback(events: NativeEvent[], fps: number, controller: {
-    reset(): void, apply(event: NativeEvent, age: number): void,
+    reset(newCycle: boolean): void, apply(event: NativeEvent, age: number): void,
 }) {
     let cursor = 0, previous = -1, previousCycle = 0
-    function reset() {
-        controller.reset()
+    function reset(cycle = previousCycle) {
+        controller.reset(cycle !== previousCycle)
         cursor = 0
         previous = -1
-        previousCycle = 0
+        previousCycle = cycle
     }
     return {
         reset,
         update(time: number, cycle = 0) {
-            if (time < previous || cycle !== previousCycle) reset()
+            if (time < previous || cycle !== previousCycle) reset(cycle)
             previous = time
-            previousCycle = cycle
             while (cursor < events.length && events[cursor].frame / fps <= time) {
                 const event = events[cursor++]
                 controller.apply(event, Math.max(0, time - event.frame / fps))

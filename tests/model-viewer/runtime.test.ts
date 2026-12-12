@@ -912,6 +912,7 @@ test('photo playback follows the mixer across loops, pauses, scrubs and restores
         f.viewer.togglePhotoPlayback()
         f.viewer.selectFrame(29)
         assert.equal(f.viewer.snapshot().pose.playing, false)
+        assert.equal(f.viewer.snapshot().cycle, 1, 'photo scrubbing stays in the current playback cycle')
         f.viewer.resumeFromPhoto()
         f.tick(250)
         f.tick(350)
