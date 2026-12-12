@@ -6,7 +6,11 @@ export function prepareNativeDraw(model: GLTF) {
     const parents = new Set<Object3D>()
     model.scene.traverse(object => {
         if (!(object instanceof Mesh)) return
-        if (object instanceof SkinnedMesh) parents.add(object.parent!)
+        if (object instanceof SkinnedMesh) {
+            // Animated vertices can leave the rest sphere even with the actor in view.
+            object.frustumCulled = false
+            parents.add(object.parent!)
+        }
         for (const material of [object.material].flat()) {
             const depth = material.userData.atpNativeDepth
             if (depth === undefined) continue
@@ -123,7 +127,6 @@ export function nativeUVClock(model: GLTF, phase?: {clock: number, offsets: numb
                 if ([joints, weights].some(attr => attr?.itemSize !== 4 || attr.count !== position.count)) {
                     throw new Error('Native mane requires raw joint and weight attributes')
                 }
-                object.frustumCulled = false
                 if (!manes.has(material)) {
                     bindMane(material, map)
                     manes.add(material)

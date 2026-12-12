@@ -238,6 +238,10 @@ the viewer projects each actor's origin into the current camera to place separat
 actors back to front. Actors at equal depth keep their scene submission order.
 Particle and reward overlays retain their own draw layers.
 
+An animated body or outfit can move outside its rest-pose bounding sphere.
+ATP disables frustum culling for skinned meshes so those parts stay visible
+when they enter the camera view. Rigid meshes keep normal frustum culling.
+
 ## Tests
 
 The Node unit tests use small self-authored in-memory data and need no game assets:
@@ -593,7 +597,8 @@ companions, shader-driven hair and detached effects. It renders again at a densi
 of about 512 pixels across the reference pose, extending the transparent canvas as
 needed for travel. Browser zoom and pan do not set the image resolution. Each
 lossless frame replaces the rectangle of changed pixels, including newly transparent
-ones. A frozen turntable keeps the selected pose and completes one revolution.
+ones. A frozen turntable makes one revolution around the center of the selected
+pose, even when the actor has moved away from its starting point.
 
 The selection panel shows the combined duration against the 30-second limit.
 While the export is being prepared, the selected actions play in order in the

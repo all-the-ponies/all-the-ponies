@@ -4,7 +4,7 @@ import { AnimatedWebP } from './animated-webp'
 import { captureAnimationPreview } from './animation-preview'
 import { selectionSeconds } from './download-selection'
 import { lastFrame, visibleBounds } from './pose-strip'
-import { captureWindow, fitWebP, includePose, measureAlpha, probeWindow } from './webp-framing'
+import { captureOrbit, captureWindow, fitWebP, includePose, measureAlpha, probeWindow } from './webp-framing'
 import { disposeGLTF, type AnimationRef, type ModelRef } from './assets'
 import { loadAdditionalActor, type AdditionalActor } from './additional'
 import { createNativeEmitters } from './emitter'
@@ -20,17 +20,18 @@ type Capture = {
     scene: THREE.Scene, effects?: Effects, outfit?: WardrobeProfile['defaults'],
     mane?: {clock: number, offsets: number[]}, companion?: {id: string, time: number},
     blink?: {open: boolean, remaining: number},
-    display(scene: THREE.Scene, effects: Effects | undefined, seconds: number): void,
+    display(scene: THREE.Scene, effects: Effects | undefined, seconds: number, target: THREE.Vector3): void,
 }
 
 export async function renderWebP(capture: Capture, animations: AnimationRef[], signal: AbortSignal,
     progress: (done: number, total: number) => void) {
     signal.throwIfAborted()
-    const {view, target, neutralDistance} = capture
+    const {view, neutralDistance} = capture
     const duration = animations.length ? selectionSeconds(animations) : turntableSeconds
     if (duration <= 0 || Math.round(duration * 1000) > maxWebPSeconds * 1000) throw new Error('Invalid WebP duration')
     const frames = webpFrameTimes(duration)
-    const direction = view.position.clone().sub(target).normalize()
+    const subjectBounds = visibleBounds(capture.subject, true)
+    const {direction, target} = captureOrbit(view, capture.target, animations.length ? undefined : subjectBounds)
     const randomChoices: number[] = []
     const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true})
     renderer.setTransparentSort(nativeTransparentSort(view))
@@ -43,11 +44,13 @@ export async function renderWebP(capture: Capture, animations: AnimationRef[], s
     signal = AbortSignal.any([signal, lifetime.signal])
     const cancel = () => writer?.dispose()
     signal.addEventListener('abort', cancel, {once: true})
-    const display = playDuringCapture(capture, animations, signal, error => lifetime.abort(error))
+    const display = playDuringCapture(capture, animations, target, signal, error => lifetime.abort(error))
     try {
         const envelope = new THREE.Box3()
         // A held pose only changes world bounds when an effect faces the orbiting camera.
-        const heldBounds = !animations.length && !capture.effects?.active ? visibleBounds(capture.scene, true) : undefined
+        const heldBounds = !animations.length && !capture.effects?.active
+            ? capture.ref.additionalActor ? visibleBounds(capture.scene, true) : subjectBounds
+            : undefined
         await walkFrames(neutralDistance, scene => {
             includePose(envelope, heldBounds ?? visibleBounds(scene, true), view, target)
         })
@@ -64,7 +67,7 @@ export async function renderWebP(capture: Capture, animations: AnimationRef[], s
         // Measure the actor alone: a distant companion, prop or particle expands the
         // final picture without spending the actor's 512-pixel detail budget.
         const body = new THREE.Box3()
-        includePose(body, visibleBounds(capture.subject, true), view, target)
+        includePose(body, subjectBounds, view, target)
         const reference = probeWindow(body, probe.distance)
         const bodySize = reference.window.getSize(new THREE.Vector2())
         setOrbit(reference.distance, 0)
@@ -161,7 +164,7 @@ export async function renderWebP(capture: Capture, animations: AnimationRef[], s
 
 // Keep the viewer's original pose available for pixel-density measurement and
 // cancellation. Display time is independent of the export's three sampling passes.
-async function playDuringCapture(capture: Capture, animations: AnimationRef[], signal: AbortSignal,
+async function playDuringCapture(capture: Capture, animations: AnimationRef[], target: THREE.Vector3, signal: AbortSignal,
     fail: (error: unknown) => void) {
     let playback: Awaited<ReturnType<typeof prepareSequence>> | undefined
     let frame = 0
@@ -192,7 +195,7 @@ async function playDuringCapture(capture: Capture, animations: AnimationRef[], s
                     }
                 }
                 if (signal.aborted) return
-                capture.display(playback?.scene ?? capture.scene, playback ? playback.effects : capture.effects, seconds)
+                capture.display(playback?.scene ?? capture.scene, playback ? playback.effects : capture.effects, seconds, target)
             }
             schedule()
         }

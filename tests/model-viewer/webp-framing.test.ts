@@ -1,7 +1,18 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Box2, Box3, PerspectiveCamera, Vector2, Vector3} from 'three'
-import {captureWindow, fitWebP, includePose, measureAlpha, probeWindow} from '../../src/components/model-viewer/webp-framing'
+import {captureOrbit, captureWindow, fitWebP, includePose, measureAlpha, probeWindow} from '../../src/components/model-viewer/webp-framing'
+
+test('a turntable follows the frozen pose without tilting the selected view', () => {
+    const view = new PerspectiveCamera()
+    view.position.set(3, 5, 4)
+    const rest = new Vector3(0, 5, 0)
+    const pose = new Box3(new Vector3(1, 120, -3), new Vector3(5, 130, 3))
+    const {target, direction} = captureOrbit(view, rest, pose)
+    assert.deepEqual(target, new Vector3(3, 125, 0))
+    assert.deepEqual(direction, new Vector3(3, 0, 4).normalize())
+    assert.deepEqual(captureOrbit(view, rest).target, new Vector3(0, 5, 0))
+})
 
 test('a frozen pose keeps its world bounds throughout a turntable orbit', () => {
     const view = new PerspectiveCamera()

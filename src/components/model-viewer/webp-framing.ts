@@ -3,6 +3,12 @@ import {Box2, Box3, MathUtils, Matrix4, PerspectiveCamera, Vector2, Vector3} fro
 const toOrbit = new Matrix4()
 const orbitBox = new Box3()
 
+export function captureOrbit(view: PerspectiveCamera, rest: Vector3, pose?: Box3) {
+    const direction = view.position.clone().sub(rest).normalize()
+    const target = pose && !pose.isEmpty() ? pose.getCenter(new Vector3()) : rest
+    return {direction, target}
+}
+
 /** Accumulate camera-space geometry before choosing a lens distance. This includes
  * poses behind the live camera and objects entirely outside the browser viewport. */
 export function includePose(envelope: Box3, worldBox: Box3, view: PerspectiveCamera, pivot: Vector3) {

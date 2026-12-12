@@ -566,12 +566,13 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
             ref, view, target, neutralDistance: fitDistance(initial!.radius, 1), subject: model.scene,
             autoRotate, scene, effects, outfit: wardrobe?.snapshot(), mane: materialClock?.snapshot(),
             companion: additional?.phase(), blink: eyes?.snapshot(),
-            display(subject: THREE.Scene, particles: typeof effects, seconds: number) {
+            display(subject: THREE.Scene, particles: typeof effects, seconds: number, pivot: THREE.Vector3) {
                 if (displayView !== camera) {
                     displayView.copy(camera, false)
+                    if (!animations.length) displayView.clearViewOffset()
                     displayView.position.sub(target).applyAxisAngle(displayView.up,
-                        THREE.MathUtils.degToRad(turntableDegreesPerSecond * seconds)).add(target)
-                    displayView.lookAt(target)
+                        THREE.MathUtils.degToRad(turntableDegreesPerSecond * seconds)).add(pivot)
+                    displayView.lookAt(pivot)
                     displayView.updateMatrixWorld()
                 }
                 particles?.render(displayView, host.clientHeight)

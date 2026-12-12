@@ -58,6 +58,18 @@ test('ordinary material stays static and native depth state remains independent'
     assert.equal(materials[1].map!.offset.y, .528)
 })
 
+test('only skinned parts opt out of rest-pose frustum culling', () => {
+    const scene = new Scene()
+    const body = new SkinnedMesh(), coat = new SkinnedMesh(), prop = new Mesh()
+    body.userData.atpNativeMeshIndex = 0
+    coat.userData.atpNativeMeshIndex = 1
+    scene.add(body, coat, prop)
+    prepareNativeDraw({scene} as any)
+    assert.equal(body.frustumCulled, false)
+    assert.equal(coat.frustumCulled, false)
+    assert.equal(prop.frustumCulled, true)
+})
+
 test('new mane phases use the texture clock without changing standard skin attributes', () => {
     const {gltf, materials} = fixture()
     const geometry = new BoxGeometry()
@@ -73,6 +85,7 @@ test('new mane phases use the texture clock without changing standard skin attri
     materials[1].userData.atpNativeMane = 1
     const shader = { ...ShaderLib.basic, uniforms: {} } as Parameters<typeof materials[1]['onBeforeCompile']>[0]
 
+    prepareNativeDraw(gltf)
     const clock = nativeUVClock(gltf)
     materials[1].onBeforeCompile(shader, undefined!)
     assert.equal(materials[1].map!.colorSpace, NoColorSpace)
