@@ -123,6 +123,7 @@
       "gem_pony": "Cevher Pony'leri",
       "not_owned": "Sahip Olunmayan",
       "npc": "Oynanamayan Karakterler",
+      "owned": "Sahip Olunan",
       "playable": "Oynanabilir",
       "pro": "Pro",
       "quest": "Görev",
@@ -162,6 +163,11 @@
     }
   },
   "game_object": {
+    "booster": {
+      "booster": "Yükseltici | Yükselticiler",
+      "duration": "Süre",
+      "multiplier": "Katsayı"
+    },
     "building": {
       "build_reward": "İnşa Ödülü",
       "build_skip_cost": "İnşa Atlama Bedeli",
@@ -188,6 +194,9 @@
       "house": "Ev | Evler",
       "resident": "Ev Sakinleri | İkamet Edenler",
       "visitor": "Ziyaretçi | Ziyaretçiler"
+    },
+    "path": {
+      "path": "Patika | Patikalar"
     },
     "pet": {
       "pet": "Evcil Hayvan | Evcil Hayvanlar"
@@ -230,6 +239,10 @@
       "production_time": "Üretim Süresi",
       "profit": "Kâr",
       "shop": "Dükkan | Dükkanlar"
+    },
+    "theme": {
+      "shop_bonus": "Mağaza Bonusu",
+      "theme": "Tema | Temalar"
     },
     "token": {
       "token": "Obje | Objeler"
@@ -558,6 +571,9 @@
       "pro_rate": "Pro Oranı"
     },
     "game_order": "Oyun Sırası",
+    "pony": {
+      "stars": "Yıldızlar"
+    },
     "price": "Ücret",
     "relevance": "Alaka Düzeyine Göre",
     "reverse": "Geri Al",
