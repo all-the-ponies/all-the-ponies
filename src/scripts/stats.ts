@@ -164,12 +164,7 @@ function countPonies(ponies: PonyStatInput[]): PonyStats {
         if (!pony) {
             continue
         }
-        if (pony.tags.includes('hidden') || pony.tags.includes('quest')) {
-            continue
-        }
-
-        // Remove when game data is updated to separate hidden and npc
-        if (pony.tags.includes('npc') || pony.tags.includes('unused')) {
+        if (pony.tags.includes('hidden')) {
             continue
         }
         
@@ -179,15 +174,16 @@ function countPonies(ponies: PonyStatInput[]): PonyStats {
             continue
         } else if (pony.group.length > 0) {
             stats.groups++
-        } else if (pony.critter_farm) {
-            if (critters.includes(ponyId)) {
+        } else if (pony.not_pony) {
+            if (pony.changeling.IAmAlterSet) {
                 continue
             } else if (pony.changeling.id) {
                 stats.critters++
                 critters.push(pony.changeling.id)
+                continue
             }
         } else if (pony.changeling.id) {
-            if (changelingTransformations.includes(ponyId)) {
+            if (pony.changeling.IAmAlterSet) {
                 stats.changelings++
                 continue
             } else {
