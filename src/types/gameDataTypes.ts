@@ -270,6 +270,7 @@ export interface TokenType extends Omit<GenericObjectType, 'category'> {
     unlimited: boolean,
     no_reset: boolean,
     special: number,
+    items: GameObjectId[],
 }
 
 export interface AvatarType extends Omit<GenericObjectType, 'category' | 'image'> {
