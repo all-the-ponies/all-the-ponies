@@ -45,10 +45,11 @@ const arrowStyles = computed(() => {
       ref="info-button"
       class="info-button button-circle button-blue"
       :aria-label="label || $t('common.info')"
+      :title="label"
       :popovertarget="id"
       popovertargetaction="toggle"
     >
-      <span aria-hidden="true">i</span>
+      <slot name="icon"><span aria-hidden="true">i</span></slot>
     </button>
 
     <div
