@@ -548,11 +548,11 @@ onBeforeUnmount(() => {
 .preview-tools {
     position: absolute;
     z-index: 1;
-    top: .45rem;
-    right: .45rem;
+    top: var(--model-control-gap);
+    right: var(--model-control-gap);
     display: flex;
     flex-direction: column;
-    gap: .45rem;
+    gap: var(--model-control-gap);
 }
 .preview-control {
     display: grid;
@@ -579,20 +579,20 @@ onBeforeUnmount(() => {
 .record-animation:disabled { cursor: default; }
 .export-tools {
     display: flex;
-    gap: .45rem;
+    gap: var(--model-control-gap);
     position: absolute;
     z-index: 1;
-    right: .45rem;
-    bottom: .45rem;
+    right: var(--model-control-gap);
+    bottom: var(--model-control-gap);
 }
 .model-host:has(.pose-strip) .export-tools { bottom: calc(var(--strip-height) + 1rem); }
 .pose-strip {
     position: absolute;
-    inset: auto .45rem .45rem;
+    inset: auto var(--model-control-gap) var(--model-control-gap);
     height: var(--strip-height);
     display: flex;
     align-items: center;
-    gap: .45rem;
+    gap: var(--model-control-gap);
 }
 .pose-strip > button {
     flex: none;
@@ -650,9 +650,7 @@ onBeforeUnmount(() => {
     box-shadow: 0 0 3px #0008;
 }
 @container (height < 15rem) {
-    .pose-strip { bottom: 0; }
-    .pose-strip > button { align-self: end; margin-bottom: .25rem; }
-    .pose-track { align-self: end; }
+    .pose-strip { bottom: .25rem; height: var(--track-height); }
     .pose-track input {
         inset: auto 0 0;
         translate: none;
@@ -662,13 +660,13 @@ onBeforeUnmount(() => {
 }
 @container (height < 10rem) {
     /* The dialog's Reset button reaches the last frame on short screens. */
-    .pose-strip { right: calc(.25rem + 2rem + .45rem); }
-    .model-host:has(.pose-strip) .export-tools { left: .45rem; right: auto; }
+    .pose-strip { right: calc(2rem + 2 * var(--model-control-gap)); }
+    .model-host:has(.pose-strip) .export-tools { left: var(--model-control-gap); right: auto; }
 }
 @container (10rem <= height < 15rem) {
     .model-host .export-tools,
     .model-host:has(.pose-strip) .export-tools {
-        inset: .45rem auto auto .45rem;
+        inset: var(--model-control-gap) auto auto var(--model-control-gap);
         flex-direction: column;
     }
 }
@@ -1022,11 +1020,6 @@ onBeforeUnmount(() => {
     outline-offset: -2px;
 }
 @media (max-width: 640px) {
-    .preview-tools {
-        top: .25rem;
-        right: .25rem;
-    }
-    .export-tools { right: .25rem; bottom: .25rem; }
     .model-viewer {
         --wardrobe-height: min(30dvh, 18rem);
         --animations-height: min(25dvh, 14rem);

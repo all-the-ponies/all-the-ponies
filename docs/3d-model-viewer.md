@@ -16,7 +16,7 @@ the animation and wardrobe panels scroll below the preview, keeping the model
 controls clear. The narrow dialog uses the available viewport height. On wider
 screens, animations sit beside the fixed-height preview and the wardrobe opens
 below it. The round Reset button sits beneath the rotation lock.
-The info button beside the model name shows controls for the device's primary
+The info button in the top-left corner shows controls for the device's primary
 pointer. Touchscreens see gestures, while mouse users see mouse and keyboard controls.
 
 ## Review full ATP pages with local S3

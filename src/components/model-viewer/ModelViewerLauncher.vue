@@ -11,7 +11,6 @@ import { resolveModel, type ModelRef } from './assets';
 const props = defineProps<{identity: string, name: string}>()
 const { t } = useI18n()
 const touchControls = useMediaQuery('(pointer: coarse)')
-const narrowScreen = useMediaQuery('(max-width: 640px)')
 const controlActions = ['rotate', 'pan', 'zoom'] as const
 const ModelViewer = defineAsyncComponent({
     loader: () => import('./ModelViewer.vue'),
@@ -71,8 +70,7 @@ async function loadModel() {
         >3D</button>
         <DialogComponent ref="model-dialog" :title="props.name" @close="close">
             <template #title-action>
-                <InfoButton class="controls-help" :placement="narrowScreen ? 'bottom' : 'bottom-start'"
-                    :center-on-screen="narrowScreen" :label="t('model_viewer.controls.title')">
+                <InfoButton class="controls-help" placement="bottom-start" :label="t('model_viewer.controls.title')">
                     <template #icon><img class="controls-help-icon" src="@/assets/images/ui/icons/info-icon.png" alt=""></template>
                     <div class="controls-guide" dir="auto" role="group" :aria-label="t('model_viewer.controls.title')" tabindex="0">
                         <strong>{{ t('model_viewer.controls.title') }}</strong>
@@ -124,6 +122,7 @@ async function loadModel() {
 }
 /* Reserve the same dialog frame before the catalogue and viewer are loaded. */
 :global(.dialog:has(.model-viewer-frame)) {
+    --model-control-gap: .45rem;
     position: fixed;
     top: 50dvh;
     left: 50dvw;
@@ -147,12 +146,11 @@ async function loadModel() {
     flex: none;
     align-items: center;
     justify-content: center;
-    gap: .35rem;
-    min-height: 1.9rem;
+    width: 100%;
+    min-height: 2rem;
     overflow-wrap: anywhere;
     translate: none;
-    max-width: calc(100% - 5rem);
-    padding: 0;
+    padding: 0 2.5rem;
     color: var(--blue);
     text-shadow: none;
     font-size: 1.3rem;
@@ -162,7 +160,11 @@ async function loadModel() {
 :global(.dialog:has(.model-viewer-frame) .dialog-header::before) {
     display: none;
 }
-.controls-help { flex: none; }
+.controls-help {
+    position: absolute;
+    top: .25rem;
+    left: 0;
+}
 .controls-help :deep(.info-button) {
     display: grid;
     place-items: center;
@@ -177,11 +179,12 @@ async function loadModel() {
     translate: 0 1px;
 }
 .controls-help :deep(.info-popover:popover-open) {
+    right: auto;
     display: flex;
     flex-direction: column;
     width: min(19rem, calc(100vw - 2rem));
     max-width: none;
-    max-height: var(--popover-available-height, calc(100dvh - 5rem));
+    max-height: calc(100dvh - 5rem);
 }
 .controls-guide { overflow-y: auto; }
 .controls-guide dl {
@@ -196,11 +199,11 @@ async function loadModel() {
 .model-dialog-tools {
     position: absolute;
     top: .1rem;
-    right: .3rem;
+    right: .4rem;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: .5rem;
+    gap: var(--model-control-gap);
     z-index: 2;
 }
 .model-dialog-tools .dialog-close {
@@ -224,15 +227,6 @@ async function loadModel() {
         width: min(calc(94dvh + 8rem), 95dvw);
         height: 94dvh;
     }
-    :global(.dialog:has(.model-viewer-frame) .dialog-header) {
-        width: 100%;
-        max-width: none;
-        padding-inline: 2.5rem;
-    }
-    .controls-help {
-        position: absolute;
-        left: 0;
-    }
 }
 @media (max-width: 640px) {
     .model-viewer-frame {
@@ -246,8 +240,12 @@ async function loadModel() {
     :global(.dialog:has(.model-viewer-frame) .dialog-header) {
         font-size: 1.1rem;
     }
+    .controls-help {
+        /* Center the smaller info button over the playback controls. */
+        left: calc(var(--model-control-gap) + .25rem);
+    }
     .model-dialog-tools {
-        right: calc(.4rem + .25rem);
+        right: calc(.4rem + var(--model-control-gap));
     }
 }
 @media (max-height: 500px) {
