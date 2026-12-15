@@ -4,30 +4,37 @@ import { loadActor, type ActorModel, type BoundAnimation } from './animation';
 import { disposeGLTF, type AnimationRef, type ModelRef } from './assets';
 import { loadAdditionalActor, type AdditionalActor } from './additional';
 import { prepareNativeDraw, nativeTransparentSort, nativeUVClock } from './native-materials';
-import { hitsModel, nativeEventPlayback, nativeGestures, prepareNativeEyes } from './interactions';
+import { hitsModel, nativeGestures, prepareNativeEyes } from './interactions';
 import { createNativeEmitters } from './emitter';
 import { drawPoseStrip, lastFrame, visibleBounds } from './pose-strip';
 import { prepareWardrobe, type WardrobeProfile } from './wardrobe';
 import { loadBoundClip, startNativeClip } from './playback';
 import { turntableDegreesPerSecond } from './webp-timing';
 
+type Timeline = {id: string, last: number, status: 'playing' | 'paused' | 'ended'}
+
 export type ViewerState = {
     ready: boolean,
     loading: boolean,
     playing: boolean,
+    loop: boolean,
     free: boolean,
     autoRotate: boolean,
     activeAnimation: string,
     error: string,
     wardrobeLoading?: boolean,
     wardrobe?: WardrobeProfile['defaults'],
-    pose?: {frame: number, last: number, playing: boolean},
+    timeline?: Timeline,
 }
 
 /** Created only after Vue mounts; this module performs no work during SSR. */
 export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: ViewerState) => void,
-    photoProgress?: (frame: number) => void) {
-    const state: ViewerState = {ready: false, loading: true, playing: false, free: false, autoRotate: false, activeAnimation: '', error: ''}
+    progress?: (frame: number) => void) {
+    const state: ViewerState = {
+        ready: false, loading: true, loop: false, free: false, autoRotate: false, error: '',
+        get playing() { return this.timeline?.status === 'playing' },
+        get activeAnimation() { return this.timeline?.status === 'ended' ? '' : this.timeline?.id ?? '' },
+    }
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(35, 1, .01, 1000)
     const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true})
@@ -67,15 +74,12 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
     let lastTime: number | undefined
     let lastOrbitTime: number | undefined
     let lastManeTime: number | undefined
-    let finished = false
-    let photoUntil = 0
     const modelAbort = new AbortController()
     let animationAbort: AbortController | undefined
     const clips = new Map<string, BoundAnimation>()
-    let action: THREE.AnimationAction | undefined
+    let playback: ReturnType<typeof startNativeClip> | undefined
     let selected: AnimationRef | undefined
-    let loop = false, cycle = 0
-    let eventPlayback: ReturnType<typeof nativeEventPlayback> | undefined
+    let cycle = 0
     const gestures = nativeGestures()
     const notify = () => changed({...state})
     const render = () => { if (!disposed && !exportSignal && model) { effects?.render(camera, host.clientHeight); renderer.render(scene, camera) } }
@@ -95,33 +99,27 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
         additional?.place()
         eyes?.reset()
     }
-    function stop(keepEffects = false) {
-        photoUntil = 0
-        if (state.pose && !state.pose.playing) lastManeTime = undefined
+    function stop() {
+        if (state.timeline?.status === 'paused') lastManeTime = undefined
         animationAbort?.abort()
         animationAbort = undefined
         cancelFrame()
         mixer?.stopAllAction()
         eyes?.useVisibility()
-        action = undefined
         restore()
         cycle = 0
-        eventPlayback = undefined
-        if (!keepEffects) effects?.reset()
-        state.playing = false
-        state.pose = undefined
+        playback = undefined
+        effects?.reset()
+        state.timeline = undefined
         state.loading = !state.ready
-        state.activeAnimation = ''
-        finished = false
         resume()
     }
-    function applyEvents() { if (action) eventPlayback?.update(action.time, cycle) }
     function complete() {
-        if (!finished) return
-        const short = action!.getClip().duration <= 2
-        stop(true)
-        if (short) photoUntil = performance.now() + 3000
-        notify()
+        // Keep this cycle's event choices for scrubbing, but let finite effects finish at rest.
+        playback!.action.stop()
+        eyes?.useVisibility()
+        restore()
+        setPlaybackStatus('ended')
     }
     const ticking = () => state.autoRotate || state.playing || additional?.running() || materialClock?.active || eyes?.active || effects?.active
     function frame(time: number) {
@@ -137,7 +135,7 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
             controls.rotateLeft(-THREE.MathUtils.degToRad(turntableDegreesPerSecond) * seconds)
         } else controls.update()
         panControls.update()
-        if (state.pose && !state.pose.playing) {
+        if (state.timeline?.status === 'paused') {
             render()
             if (state.autoRotate) resume()
             return
@@ -145,12 +143,11 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
         effects?.update(delta)
         if (state.playing) {
             mixer!.update(delta)
-            applyEvents()
-            if (state.pose) photoProgress?.(action!.time * (action!.getClip() as BoundAnimation).nativeFPS)
+            const {action, clip, events} = playback!
+            events.update(action.time, cycle)
+            if (action.isRunning()) progress?.(action.time * clip.nativeFPS)
+            else complete()
         }
-        // Restore after mixer.update has applied its bindings, not from inside
-        // the mixer's finished event, where it is still updating this frame.
-        complete()
         additional?.update(delta)
         if (materialClock?.animatedMane) {
             // Seeking or replacing an action resets the mixer clock, not the mane.
@@ -238,7 +235,7 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
             controls.minPolarAngle = 0
             controls.maxPolarAngle = Math.PI
             controls.update()
-        } else if (state.pose) {
+        } else if (state.timeline?.status === 'paused') {
             controls.minPolarAngle = controls.maxPolarAngle = THREE.MathUtils.degToRad(76)
             controls.update()
         } else {
@@ -268,7 +265,7 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
     function pointerup(event: PointerEvent) {
         const intent = gestures.up(event, canvas.clientHeight, controls.rotateSpeed,
             state.ready && !disposed && !document.hidden && controls.enabled)
-        if (state.pose || !intent || !model || !ref.interactions) return
+        if (state.timeline?.status === 'paused' || !intent || !model || !ref.interactions) return
         if (intent === 'dizzy') {
             const animation = ref.animations.find(item => item.id === ref.interactions!.dizzyAnimation)
             if (animation) void play(animation)
@@ -289,80 +286,61 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
     canvas.addEventListener('pointerup', pointerup)
     canvas.addEventListener('pointercancel', pointerup)
     document.addEventListener('visibilitychange', visibility)
-    const onFinished = () => { finished = true }
     const onLoop = (event: {loopDelta: number}) => {
         cycle += event.loopDelta
         // Three dispatches loop before evaluating tracks. Clear blink overrides
         // here, so the new cycle cannot inherit the preceding cycle's eye pose.
-        eventPlayback?.reset(cycle)
+        playback!.events.reset(cycle)
     }
-    function start(clip: BoundAnimation, animation: AnimationRef) {
-        selected = animation
-        state.loading = false
-        state.playing = true
-        state.activeAnimation = animation.id
-        const playback = startNativeClip(mixer!, clip, eyes, effects, {repeat: loop})
-        action = playback.action
-        eventPlayback = playback.events
+    function currentFrame() {
+        const {status, last} = state.timeline!
+        const {action, clip} = playback!
+        return status === 'ended' ? last : Math.min(last, Math.floor(action.time * clip.nativeFPS + 1e-7))
     }
-    function seek(time: number) {
-        if (!Number.isFinite(time) || time < 0) throw new Error('Invalid animation seek time')
-        if (disposed || state.loading || !selected) return
-        const clip = clips.get(selected.id)
-        if (!clip) return
-        if (!state.playing) start(clip, selected)
-        if (!state.pose) cycle = loop ? Math.floor(time / clip.duration) : 0
-        eventPlayback!.reset(cycle)
-        finished = false
-        action!.reset().setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1).play()
-        action!.time = loop ? time % clip.duration : Math.min(time, clip.duration)
-        mixer!.update(0)
-        applyEvents()
-        additional?.place()
-        if (!loop && time >= clip.duration) finished = true
-        complete()
-        lastTime = undefined
-        notify(); render(); resume()
-    }
-    function pauseForPhoto() {
-        if (!action) {
-            if (performance.now() >= photoUntil) return false
-            const recent = clips.get(selected!.id)!
-            seek(lastFrame(recent) / recent.nativeFPS)
+    function setPlaybackStatus(status: Timeline['status']) {
+        const timeline = state.timeline!
+        if (timeline.status !== status) {
+            state.timeline = {...timeline, status}
+            notify()
         }
-        const clip = action!.getClip() as BoundAnimation
-        const last = lastFrame(clip)
-        const frame = THREE.MathUtils.clamp(Math.floor(action!.time * clip.nativeFPS + 1e-7), 0, last)
-        state.pose = {frame, last, playing: false}
-        notify()
-        return true
+        progress?.(currentFrame())
     }
-    function togglePhotoPlayback() {
-        if (state.pose!.playing) return pauseForPhoto()
-        action!.setLoop(THREE.LoopRepeat, Infinity)
-        state.pose = {...state.pose!, playing: true}
+    function seek(time: number, paused = false) {
+        if (!Number.isFinite(time) || time < 0) throw new Error('Invalid animation seek time')
+        if (!playback) return
+        const {action, clip, events} = playback
+        if (state.timeline!.status === 'ended') eyes?.useVisibility(clip.nativeVisibility)
+        if (!paused) cycle = state.loop ? Math.floor(time / clip.duration) : 0
+        events.reset(cycle)
+        action.reset().play()
+        action.time = state.loop ? time % clip.duration : Math.min(time, clip.duration)
+        mixer!.update(0)
+        events.update(action.time, cycle)
+        additional?.place()
+        if (!state.loop && time >= clip.duration) complete()
+        else setPlaybackStatus(paused ? 'paused' : 'playing')
+        lastTime = undefined
+        resume()
+    }
+    async function togglePlayback() {
+        const timeline = state.timeline
+        if (!timeline) return
+        if (timeline.status === 'ended') return replay()
+        if (state.playing) return setPlaybackStatus('paused')
         lastTime = lastManeTime = undefined
-        notify()
+        setPlaybackStatus('playing')
         resume()
     }
     function selectFrame(frame: number) {
-        const clip = action!.getClip() as BoundAnimation
-        state.pose = {...state.pose!, frame, playing: false}
-        seek(frame / clip.nativeFPS)
-    }
-    function resumeFromPhoto() {
-        action!.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1)
-        state.pose = undefined
-        lastTime = lastManeTime = undefined
-        notify()
-        resume()
+        seek(frame / playback!.clip.nativeFPS, true)
     }
     function thumbnails(strip: HTMLCanvasElement) {
-        drawPoseStrip(strip, renderer, camera, model!, action!.getClip() as BoundAnimation, additional)
+        if (playback) drawPoseStrip(strip, renderer, camera, model!, playback.clip, additional)
     }
     function setLoop(enabled: boolean) {
-        loop = enabled
-        if (action) seek(action.time)
+        state.loop = enabled
+        playback?.action.setLoop(enabled ? THREE.LoopRepeat : THREE.LoopOnce, enabled ? Infinity : 1)
+        notify()
     }
     async function replay() { if (selected) await play(selected) }
 
@@ -378,9 +356,13 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
             const clip = clips.get(animation.id) ?? await loadBoundClip(model, animation, abort.signal, effects)
             if (abort.signal.aborted) return
             clips.set(animation.id, clip)
-            start(clip, animation)
+            selected = animation
+            state.loading = false
+            playback = startNativeClip(mixer!, clip, eyes, effects, {repeat: state.loop})
+            state.timeline = {id: animation.id, status: 'playing', last: lastFrame(clip)}
+            progress?.(0)
             mixer!.update(0)
-            applyEvents()
+            playback.events.update(0, cycle)
             additional?.place()
             notify()
             render()
@@ -404,7 +386,6 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
         state.wardrobe = undefined
         materialClock = undefined
         lastManeTime = undefined
-        mixer?.removeEventListener('finished', onFinished)
         mixer?.removeEventListener('loop', onLoop)
         if (model) { mixer?.uncacheRoot(model.scene); disposeGLTF(model); scene.remove(model.scene); model = undefined }
         mixer = undefined
@@ -436,7 +417,8 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
     }
     function snapshot() {
         return {
-            ...state, disposed, cachedAnimations: clips.size, time: action?.time ?? 0, loop, cycle,
+            ...state, disposed, cachedAnimations: clips.size, time: playback?.action.time ?? 0, cycle,
+            timeline: state.timeline && {...state.timeline, frame: currentFrame()},
             ...(additional ? { additional: additional.snapshot() } : {}),
             ...(materialClock?.active ? { nativeMaterial: materialClock.snapshot() } : {}),
             ...(eyes ? {eyes: eyes.snapshot()} : {}),
@@ -485,7 +467,6 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
             rest = joints
             scene.add(model.scene)
             mixer = new THREE.AnimationMixer(model.scene)
-            mixer.addEventListener('finished', onFinished)
             mixer.addEventListener('loop', onLoop)
             if (!wardrobeBundle && ref.additionalActor) {
                 additional = await loadAdditionalActor(ref.additionalActor, model, modelAbort.signal,
@@ -623,7 +604,7 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
         return {model, visible}
     }
     return {ready, play, seek, setLoop, replay, reset, setAutoRotate, setFree, dispose, snapshot, openWardrobe,
-        pauseForPhoto, togglePhotoPlayback, selectFrame, resumeFromPhoto, thumbnails, capturePNG, exportWebP, downloadSource,
+        togglePlayback, selectFrame, thumbnails, capturePNG, exportWebP, downloadSource,
         get wardrobe() { return wardrobe?.profile },
         selectPart: (id: string) => changeWardrobe(value => value.selectPart(id)),
     }

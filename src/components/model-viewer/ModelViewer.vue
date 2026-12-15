@@ -72,7 +72,7 @@ function openExportMode(mode: 'glb' | 'webp') {
     webpQueue.value = []
     exportError.value = ''
     exportMode.value = mode
-    if (mode === 'webp' && !(state.pose && !state.pose.playing && state.autoRotate)) {
+    if (mode === 'webp' && !(state.timeline?.status === 'paused' && state.autoRotate)) {
         const active = props.model.animations.find(animation => animation.id === state.activeAnimation)
         if (active) toggleWebP(active)
     }
@@ -114,26 +114,35 @@ function saveFile(blob: Blob, extension: string) {
 }
 const strip = useTemplateRef('pose-strip')
 const playhead = useTemplateRef('playhead')
-const playbackLabel = computed(() => state.pose?.playing ? t('model_viewer.pause') : t('model_viewer.play'))
+const playbackLabel = computed(() => state.playing ? t('model_viewer.pause') : t('model_viewer.play'))
 const cameraButton = useTemplateRef('camera-button')
 const preview = useTemplateRef('photo-preview')
 const capturing = shallowRef(false)
+
+// Playback and scrubbing move the thumb without re-rendering the animation list.
+function updatePlayhead(frame: number) {
+    if (playhead.value) playhead.value.valueAsNumber = frame
+}
 
 function redrawThumbnails() {
     if (strip.value) controller?.thumbnails(strip.value)
 }
 useResizeObserver(strip, redrawThumbnails)
+function beginScrub() {
+    if (state.playing) void controller?.togglePlayback()
+}
+function selectLastFrame() {
+    // At the end, picking the same frame again produces no range input event.
+    if (state.timeline?.status === 'ended') controller?.selectFrame(state.timeline.last)
+}
 function screenshot() {
     if (!controller) return
-    if (!state.pose && controller.pauseForPhoto()) return
-    if (state.pose?.playing) controller.pauseForPhoto()
     capturing.value = true
     controller.capturePNG(async image => {
         try {
             if (!image) return
             await previewPhoto(image)
             saveFile(image, '.png')
-            if (state.pose) controller?.resumeFromPhoto()
         } finally {
             capturing.value = false
         }
@@ -214,7 +223,7 @@ function downloadWebP() {
     void closeExport('viewer')
 }
 const host = useTemplateRef('model-host')
-const state = reactive<ViewerState>({ready: false, loading: true, playing: false, free: false, autoRotate: false, activeAnimation: '', error: ''})
+const state = reactive<ViewerState>({ready: false, loading: true, playing: false, loop: false, free: false, autoRotate: false, activeAnimation: '', error: ''})
 watch(() => state.wardrobe, redrawThumbnails, {flush: 'post'})
 let controller: ReturnType<typeof mountViewer> | undefined
 let disposed = false
@@ -288,10 +297,7 @@ onMounted(async () => {
     try {
         const { mountViewer } = await import('./runtime')
         if (disposed) return
-        // Move only the playhead each frame, without rebuilding the wardrobe and action list.
-        controller = mountViewer(host.value!, props.model, updateState, frame => {
-            if (playhead.value) playhead.value.valueAsNumber = frame
-        })
+        controller = mountViewer(host.value!, props.model, updateState, updatePlayhead)
         host.value!.querySelector('canvas')?.setAttribute('aria-label', t('model_viewer.canvas'))
     } catch {
         if (!disposed) emit('close')
@@ -357,22 +363,22 @@ onBeforeUnmount(() => {
                     <span v-if="selectedAnimations.size" class="export-count button-circle button-red" aria-hidden="true">{{ selectedAnimations.size }}</span>
                 </button>
             </div>
-            <div v-if="state.pose" class="pose-strip" :inert="webpLocked">
+            <div v-if="props.model.animations.length" class="pose-strip" :inert="webpLocked">
                 <button class="resume-motion button-circle button-blue" :aria-label="playbackLabel"
-                    :title="playbackLabel" @click="controller?.togglePhotoPlayback()">
+                    :title="playbackLabel" :disabled="!state.timeline" @click="controller?.togglePlayback()">
                     <svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor">
-                        <path v-if="state.pose.playing" d="M10.5 9h4v14h-4zM17.5 9h4v14h-4z" />
+                        <path v-if="state.playing" d="M10.5 9h4v14h-4zM17.5 9h4v14h-4z" />
                         <path v-else d="M11.5 9.25 23.5 16.25 11.5 23.25Z" />
                     </svg>
                 </button>
                 <div class="pose-track">
-                    <canvas ref="pose-strip" aria-hidden="true"></canvas>
-                    <input ref="playhead" type="range" min="0" :max="state.pose.last + Number(state.pose.playing)"
-                        :step="state.pose.playing ? 'any' : 1" :value="state.pose.frame"
-                        @pointerdown="state.pose.playing && controller?.pauseForPhoto()"
-                        @keydown="state.pose.playing && controller?.pauseForPhoto()"
+                    <canvas v-if="state.timeline" :key="state.timeline.id" ref="pose-strip" aria-hidden="true"></canvas>
+                    <input ref="playhead" type="range" min="0" :max="state.timeline?.last ?? 0"
+                        :step="state.playing ? 'any' : 1" :disabled="!state.timeline"
+                        @pointerdown="beginScrub" @keydown.left.right.up.down.home.end.page-up.page-down="beginScrub"
+                        @click="selectLastFrame" @keyup.end="selectLastFrame"
                         :aria-label="t('model_viewer.frame')" dir="ltr"
-                        @input="controller?.selectFrame(Math.min(state.pose.last, Math.floor(($event.target as HTMLInputElement).valueAsNumber)))">
+                        @input="controller?.selectFrame(($event.target as HTMLInputElement).valueAsNumber)">
                 </div>
             </div>
             <div ref="photo-preview" class="photo-preview" aria-hidden="true"></div>
@@ -395,7 +401,7 @@ onBeforeUnmount(() => {
             <ul class="model-animations" :aria-label="t('model_viewer.animations')" :inert="webpLocked">
                 <template v-for="entry in animationMenu" :key="entry.id">
                     <SidebarSubmenu v-if="entry.choices.length > 1" class="animation-group"
-                        :class="{preferred: entry.preferred, playing: entry.ids.includes(state.activeAnimation)}">
+                        :class="{preferred: entry.preferred}">
                         <template #prefix>
                             <AnimationSelectionButton v-if="exportMode === 'glb'" class="group-selection" v-bind="groupSelection(entry.ids, entry.name)"
                                 @toggle="toggle(entry.ids)" />
@@ -405,7 +411,7 @@ onBeforeUnmount(() => {
                             <AnimationSelectionButton v-if="exportMode" v-bind="selectionButton(choice.animation)" @toggle="toggleAnimation(choice.animation)" />
                             <button class="animation-choice" :title="choice.animation.name"
                                 :disabled="!state.ready" :class="{preferred: choice.preferred}"
-                                :aria-pressed="state.activeAnimation === choice.animation.id"
+                                :aria-pressed="state.timeline?.id === choice.animation.id"
                                 @click="controller?.play(choice.animation)">{{ choice.label }}</button>
                         </SidebarItem>
                     </SidebarSubmenu>
@@ -413,7 +419,7 @@ onBeforeUnmount(() => {
                         <AnimationSelectionButton v-if="exportMode" v-bind="selectionButton(entry.choices[0].animation)" @toggle="toggleAnimation(entry.choices[0].animation)" />
                         <button class="animation-choice" :title="entry.name"
                             :disabled="!state.ready" :class="{preferred: entry.preferred}"
-                            :aria-pressed="state.activeAnimation === entry.choices[0].animation.id"
+                            :aria-pressed="state.timeline?.id === entry.choices[0].animation.id"
                             @click="controller?.play(entry.choices[0].animation)">{{ entry.name }}</button>
                     </SidebarItem>
                 </template>
@@ -591,6 +597,7 @@ onBeforeUnmount(() => {
 .pose-track {
     position: relative;
     flex: 1;
+    min-width: 0;
     height: var(--track-height);
     border-radius: .4rem;
     background: rgb(255 255 255 / 85%);
@@ -614,6 +621,8 @@ onBeforeUnmount(() => {
     cursor: ew-resize;
     touch-action: none;
 }
+.pose-track input:disabled,
+.resume-motion:disabled { cursor: default; opacity: .5; }
 .pose-track input::-webkit-slider-thumb {
     appearance: none;
     width: .75rem;
@@ -644,6 +653,8 @@ onBeforeUnmount(() => {
     }
 }
 @container (height < 10rem) {
+    /* The dialog's Reset button reaches the last frame on short screens. */
+    .pose-strip { right: calc(.25rem + 2rem + .45rem); }
     .model-host:has(.pose-strip) .export-tools { left: .45rem; right: auto; }
 }
 @container (10rem <= height < 15rem) {
@@ -768,13 +779,11 @@ onBeforeUnmount(() => {
 .model-animations :deep(.submenu:not(.expanded)) {
     visibility: hidden;
 }
-.animation-group.playing :deep(.menu-title) {
-    background: rgba(0, 0, 0, .2);
-}
 .animation-group.preferred :deep(.menu-title),
 .model-animations .animation-choice.preferred {
     font-weight: 700;
 }
+.animation-group:has(.animation-choice[aria-pressed="true"]) :deep(.menu-title),
 .model-animations .animation-choice:hover,
 .model-animations .animation-choice:focus-visible,
 .model-animations .animation-choice[aria-pressed="true"] {

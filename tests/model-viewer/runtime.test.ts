@@ -239,12 +239,11 @@ function fixture(mode: 'normal' | 'static' | 'pending-child' | 'pending-pet-clip
     let pet: ReturnType<typeof additional.loadAdditionalActor>
     const host = { clientWidth: 400, clientHeight: 300, appendChild() {} }
     let onResize!: () => void
-    let now = 0
     const progress: number[] = []
     const runtime = sourceModule('runtime.ts', {
         ...injected, ...playback, turntableDegreesPerSecond: 36,
         async loadAdditionalActor(...args: unknown[]) { return pet = await additional.loadAdditionalActor(...args) },
-        performance: {now: () => now}, OrbitControls: Controls, document, devicePixelRatio: 1,
+        OrbitControls: Controls, document, devicePixelRatio: 1,
         ResizeObserver: class {
             constructor(callback: () => void) { onResize = callback }
             observe() {}
@@ -255,7 +254,7 @@ function fixture(mode: 'normal' | 'static' | 'pending-child' | 'pending-pet-clip
     })
     const viewer = runtime.mountViewer(host, ref, (state: unknown) => changes.push(state), (frame: number) => progress.push(frame))
     return {
-        progress, get pet() { return pet }, finishPetClip: () => finishPetClip(), advance(ms: number) { now += ms },
+        progress, get pet() { return pet }, finishPetClip: () => finishPetClip(),
         resize(width: number, height: number) { host.clientWidth = width; host.clientHeight = height; onResize() },
         completeAnimation: () => completeAnimation?.(),
         wardrobeRequested: () => wardrobeRequested, clothing, clothingMeshes,
@@ -307,14 +306,14 @@ test('active mane phase advances during action switching, loading and the return
     } finally { f.close() }
 })
 
-test('switching directly out of a frozen photo does not advance the mane by the paused time', async () => {
+test('switching directly out of a paused animation does not advance the mane by the paused time', async () => {
     const f = fixture('mane')
     try {
         await f.viewer.ready
         await f.viewer.play(f.animation)
         f.tick(100)
         f.tick(140)
-        f.viewer.pauseForPhoto()
+        await f.viewer.togglePlayback()
         const frozen = f.viewer.snapshot().nativeMaterial.clock
         f.tick(4000)
         await f.viewer.play(f.secondAnimation)
@@ -810,16 +809,16 @@ test('PNG capture redraws the current pose before reading the canvas without adv
     } finally { f.close() }
 })
 
-test('photo selection freezes the exact pose and effects while the camera remains interactive', async () => {
+test('pausing freezes the exact pose and effects while the camera remains interactive', async () => {
     const f = fixture('eventful')
     try {
         await f.viewer.ready
         await f.viewer.play(f.animation)
         f.tick(0)
         f.tick(95)
-        f.viewer.pauseForPhoto()
+        await f.viewer.togglePlayback()
         const frozen = f.viewer.snapshot()
-        assert.deepEqual({...frozen.pose}, {frame: 2, last: 29, playing: false})
+        assert.deepEqual({...frozen.timeline}, {id: 'move', frame: 2, last: 29, status: 'paused'})
         assert.equal(frozen.time, .095)
         f.viewer.setAutoRotate(true)
         f.controls.dollyIn(1.3)
@@ -839,33 +838,51 @@ test('photo selection freezes the exact pose and effects while the camera remain
         f.viewer.selectFrame(0)
         assert.equal(f.viewer.snapshot().effects.effectAge, -1)
         assert.equal(f.viewer.snapshot().eyes.expression, 'Happy')
-        f.viewer.resumeFromPhoto()
-        assert.equal(f.viewer.snapshot().pose, undefined)
+        await f.viewer.togglePlayback()
+        assert.equal(f.viewer.snapshot().timeline.status, 'playing')
         f.tick(4000)
         f.tick(4100)
         assert.equal(f.viewer.snapshot().time, .1)
     } finally { f.close() }
 })
 
-test('the last photo frame keeps its props and selection ends on reset or a new clip', async () => {
+test('scrubbing a paused clip updates the playhead and draws once per display frame', async () => {
+    const f = fixture('static')
+    try {
+        await f.viewer.ready
+        await f.viewer.play(f.animation)
+        await f.viewer.togglePlayback()
+        const changes = f.changes.length
+        const draws = f.renders.length
+        f.viewer.selectFrame(3)
+        f.viewer.selectFrame(12)
+        f.tick(16)
+        assert.equal(f.viewer.snapshot().time, .4)
+        assert.equal(f.progress.at(-1), 12)
+        assert.equal(f.changes.length, changes)
+        assert.equal(f.renders.length, draws + 1)
+    } finally { f.close() }
+})
+
+test('the last animation frame keeps its props and selection ends on reset or a new clip', async () => {
     const f = fixture('visibility')
     try {
         await f.viewer.ready
         await f.viewer.play(f.animation)
-        f.viewer.pauseForPhoto()
+        await f.viewer.togglePlayback()
         f.viewer.selectFrame(29)
         assert.equal(f.prop.visible, false)
-        assert.equal(f.viewer.snapshot().pose.frame, 29)
+        assert.equal(f.viewer.snapshot().timeline.frame, 29)
         f.viewer.setFree(true)
         f.viewer.setFree(false)
-        assert.equal(f.viewer.snapshot().pose.frame, 29)
+        assert.equal(f.viewer.snapshot().timeline.frame, 29)
         f.viewer.selectFrame(0)
         assert.equal(f.prop.visible, true)
         await f.viewer.play(f.secondAnimation)
-        assert.equal(f.viewer.snapshot().pose, undefined)
-        f.viewer.pauseForPhoto()
+        assert.equal(f.viewer.snapshot().timeline.id, 'other')
+        await f.viewer.togglePlayback()
         f.viewer.reset()
-        assert.equal(f.viewer.snapshot().pose, undefined)
+        assert.equal(f.viewer.snapshot().timeline, undefined)
     } finally { f.close() }
 })
 
@@ -888,90 +905,75 @@ test('vertical arrow nudges match horizontal steps only when tilt is unlocked', 
     } finally { f.close() }
 })
 
-test('photo playback follows the mixer across loops, pauses, scrubs and restores normal completion', async () => {
+test('the timeline stays available after completion and replays from the start', async () => {
     const f = fixture('eventful')
     try {
         await f.viewer.ready
+        assert.equal(f.viewer.snapshot().timeline, undefined)
         await f.viewer.play(f.animation)
-        f.viewer.pauseForPhoto()
-        f.viewer.selectFrame(29)
-        f.viewer.togglePhotoPlayback()
+        assert.equal(f.viewer.snapshot().timeline?.status, 'playing')
         f.tick(0)
         f.tick(50)
-        assert.equal(f.viewer.snapshot().cycle, 1)
-        assert.ok(Math.abs(f.progress.at(-1)! - .5) < 1e-6)
-        assert.equal(f.viewer.snapshot().pose.playing, true)
-        f.viewer.togglePhotoPlayback()
-        const paused = f.viewer.snapshot()
-        assert.equal(paused.pose.playing, false)
-        f.viewer.setAutoRotate(true)
-        f.tick(100)
-        f.tick(150)
-        assert.equal(f.viewer.snapshot().time, paused.time)
-        assert.notEqual(f.viewer.snapshot().azimuth, paused.azimuth)
-        f.viewer.togglePhotoPlayback()
+        assert.equal(f.progress.at(-1), 1.5)
+        for (let ms = 150; ms < 1050; ms += 100) f.tick(ms)
+        f.progress.length = 0
+        f.tick(1050)
+        assert.deepEqual(f.progress, [29])
+        const ended = f.viewer.snapshot()
+        assert.equal(ended.atRest, true)
+        assert.equal(ended.timeline.status, 'ended')
+        assert.equal(ended.timeline.frame, 29)
         f.viewer.selectFrame(29)
-        assert.equal(f.viewer.snapshot().pose.playing, false)
-        assert.equal(f.viewer.snapshot().cycle, 1, 'photo scrubbing stays in the current playback cycle')
-        f.viewer.resumeFromPhoto()
-        f.tick(250)
-        f.tick(350)
-        assert.equal(f.viewer.snapshot().playing, false)
-    } finally { f.close() }
-})
-
-test('a finished short action can be photographed at its last frame for three seconds', async () => {
-    const f = fixture('eventful')
-    try {
-        await f.viewer.ready
-        assert.equal(f.viewer.pauseForPhoto(), false)
-        await f.viewer.play(f.animation)
-        f.viewer.seek(1)
-        f.advance(2999)
-        assert.equal(f.viewer.pauseForPhoto(), true)
-        assert.equal(f.viewer.snapshot().pose.frame, 29)
+        assert.equal(f.viewer.snapshot().timeline.status, 'paused')
         assert.equal(f.viewer.snapshot().eyes.expression, 'Frown')
-        f.viewer.resumeFromPhoto()
-        f.viewer.seek(1)
-        f.advance(3001)
-        assert.equal(f.viewer.pauseForPhoto(), false)
-        assert.equal(f.viewer.snapshot().playing, false)
-        await f.viewer.play(f.animation)
-        f.viewer.seek(1)
-        f.viewer.reset()
-        assert.equal(f.viewer.pauseForPhoto(), false)
+        f.viewer.selectFrame(0)
+        assert.equal(f.viewer.snapshot().eyes.expression, 'Happy')
+        f.viewer.selectFrame(29)
+        await f.viewer.togglePlayback()
+        f.tick(11000)
+        f.tick(11100)
+        assert.equal(f.viewer.snapshot().timeline.status, 'ended', 'resuming must not force repeat')
+        await f.viewer.togglePlayback()
+        assert.equal(f.viewer.snapshot().time, 0)
+        assert.equal(f.viewer.snapshot().timeline.status, 'playing')
+        assert.equal(f.viewer.snapshot().cachedAnimations, 1)
     } finally { f.close() }
 })
 
-test('the photo grace period includes two seconds but excludes longer actions', async () => {
-    for (const duration of [2, 2.1]) {
+test('short and long clips keep their native frame range until reset', async () => {
+    for (const [duration, last] of [[.4, 11], [3, 89]]) {
         const f = fixture('static', false, duration)
         try {
             await f.viewer.ready
             await f.viewer.play(f.animation)
             f.viewer.seek(duration)
-            assert.equal(f.viewer.pauseForPhoto(), duration === 2)
+            assert.equal(f.viewer.snapshot().timeline?.last, last)
+            f.viewer.selectFrame(last)
+            assert.equal(f.viewer.snapshot().time, last / 30)
+            f.viewer.reset()
+            assert.equal(f.viewer.snapshot().timeline, undefined)
         } finally { f.close() }
     }
 })
 
-test('leaving a looping photo preview restores the original playback mode', async () => {
-    for (const repeat of [false, true]) {
-        const f = fixture('static')
-        try {
-            await f.viewer.ready
-            f.viewer.setLoop(repeat)
-            await f.viewer.play(f.animation)
-            f.viewer.pauseForPhoto()
-            f.viewer.selectFrame(29)
-            f.viewer.togglePhotoPlayback()
-            f.tick(0)
-            f.tick(100)
-            f.viewer.pauseForPhoto()
-            f.viewer.resumeFromPhoto()
-            for (let time = 200; time <= 1200; time += 100) f.tick(time)
-            assert.equal(f.viewer.snapshot().pose, undefined)
-            assert.equal(f.viewer.snapshot().playing, repeat)
-        } finally { f.close() }
-    }
+test('scrubbing keeps the current cycle and setting loop mode alone preserves pause', async () => {
+    const f = fixture('eventful')
+    try {
+        await f.viewer.ready
+        f.viewer.setLoop(true)
+        await f.viewer.play(f.animation)
+        f.viewer.selectFrame(29)
+        await f.viewer.togglePlayback()
+        f.tick(0)
+        f.tick(50)
+        assert.equal(f.viewer.snapshot().cycle, 1)
+        assert.ok(Math.abs(f.progress.at(-1)! - .5) < 1e-6)
+        await f.viewer.togglePlayback()
+        f.viewer.selectFrame(2)
+        assert.equal(f.viewer.snapshot().cycle, 1)
+        f.viewer.setLoop(false)
+        assert.equal(f.changes.at(-1).loop, false)
+        assert.equal(f.viewer.snapshot().timeline.status, 'paused')
+        assert.equal(f.viewer.snapshot().time, 2 / 30)
+    } finally { f.close() }
 })

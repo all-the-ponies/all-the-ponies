@@ -43,7 +43,7 @@
     "controls": {
       "title": "Viewer controls",
       "camera": "Photo",
-      "photo": "Press the camera to save a transparent PNG. During an animation, press once to freeze it. Play or pause the loop, drag to choose a frame, then press the camera again to save. Select any animation to leave. For actions up to 2 seconds long, you can still open the frame picker for 3 seconds after they finish.",
+      "photo": "Pause or drag the timeline to choose a frame, even after an animation ends. Press Play to resume or replay. Press the camera to save the current view as a transparent PNG.",
       "rotate": "Rotate",
       "pan": "Pan",
       "zoom": "Zoom",

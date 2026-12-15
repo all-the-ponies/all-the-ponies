@@ -11,7 +11,7 @@ Pony entries may also provide an optional wardrobe bundle with the owner's nativ
 
 On narrow screens, Close, rotation lock and Reset share one vertical toolbar,
 keeping their alignment and spacing while resizing or scrolling the dialog.
-Download stays in the preview's lower-right corner. On short narrow screens,
+The export buttons sit above the timeline in the lower-right corner. On short narrow screens,
 the animation and wardrobe panels scroll below the preview, keeping the model
 controls clear. The narrow dialog uses the available viewport height. On wider
 screens, animations sit beside the fixed-height preview and the wardrobe opens
@@ -433,15 +433,23 @@ fingers together to pan. The model stays at its panned position when you orbit
 or zoom. Orbit and pan coast after release with an OrbitControls damping
 factor of 0.1. Unlocking also allows vertical orbit
 and keeps the current view and animation. Resizing the preview preserves the
-orbit and relative zoom within the zoom limits. Switching back to locked
-rotation or pressing Reset view stops the current animation, restores the rest
-pose and fits the default angle to the current preview. Equipped clothing stays selected.
+orbit and relative zoom within the zoom limits. Reset view clears the timeline,
+restores the rest pose and fits the default angle to the current preview.
+Locking rotation again does the same unless playback is paused. In that case
+it only restores the camera elevation and keeps the selected pose.
+Equipped clothing stays selected.
 
-Selecting a clip plays once; selecting it again replays it. Completion restores
-the exact rest transforms after the mixer's update. Abort signals and a request
-generation prevent late responses from reviving canceled actions. Unmount
-removes controls/listeners/observers, stops RAF, aborts requests, releases
-textures/meshes/skeletons/mixer state and destroys the WebGL context. GPU creation
+Models with animations show the timeline and Play/Pause button from the start.
+Selecting a clip plays it once by default. Completion restores the rest pose
+after the mixer update. The animation on the timeline stays highlighted in
+the list, even after playback ends. Press Play to replay or drag the timeline
+to select a native frame, including the final pose.
+While paused, adjust the view and press Play to continue from that pose.
+The camera saves the current view as a transparent PNG without changing playback.
+
+Switching animations aborts the previous request. Unmounting removes controls,
+listeners and observers, stops the render loop, aborts requests, releases textures,
+meshes, skeletons and mixer state, and destroys the WebGL context. GPU creation
 is deferred to mounted client code, so SSR does not require WebGL.
 
 Controls retain ATP's gradient and menu dark-fill focus feedback without an
@@ -494,7 +502,7 @@ skeletal animation can therefore play without granting its callback to every
 consumer of that clip.
 
 Reward physics and particles advance in 1/60-second steps during playback,
-photo seeks and WebP export. Scrubbing within a cycle reuses its random choices
+timeline scrubbing and WebP export. Scrubbing within a cycle reuses its random choices
 for the shards and particles. A new loop or replay draws fresh choices.
 WebP reuses one sequence across its three sampling passes.
 
