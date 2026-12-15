@@ -174,6 +174,9 @@ export async function fetchAsset(key: string, {version, ...options}: AssetOption
         if (assetVersion) {
             url.searchParams.set('v', assetVersion)
         }
+    } else {
+        // Never cache manifest
+        url.searchParams.set('cache', String(Date.now()))
     }
 
     return await ky.get(url, { retry: 0, ...options })
