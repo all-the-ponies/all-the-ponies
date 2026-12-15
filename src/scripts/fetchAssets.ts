@@ -58,8 +58,12 @@ async function getBucket(): Promise<R2Bucket | null> {
 function fetchManifest(base: string) {
     if (manifestBase !== base) {
         manifestBase = base
+        const manifestUrl = new URL(MANIFEST_KEY, base)
+        // The point of this file is for it to not be cached
+        manifestUrl.searchParams.set('cache', String(Date.now()))
+
         manifestPromise = ky
-            .get(new URL(MANIFEST_KEY, base), {
+            .get(manifestUrl, {
                 retry: 0,
                 timeout: DEV_REQUEST_TIMEOUT,
             })
