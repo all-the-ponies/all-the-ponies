@@ -123,6 +123,7 @@
       "gem_pony": "宝石小马",
       "not_owned": "未拥有的角色",
       "npc": "NPC角色",
+      "owned": "已拥有",
       "playable": "可玩角色",
       "pro": "专家角色",
       "quest": "任务角色",
@@ -162,6 +163,11 @@
     }
   },
   "game_object": {
+    "booster": {
+      "booster": "增益",
+      "duration": "持续时间",
+      "multiplier": "倍增器"
+    },
     "building": {
       "build_reward": "建造奖励",
       "build_skip_cost": "跳过建造时间的花费",
@@ -188,6 +194,9 @@
       "house": "房屋",
       "resident": "住客",
       "visitor": "访客"
+    },
+    "path": {
+      "path": "道路"
     },
     "pet": {
       "pet": "宠物 | 宠物"
@@ -230,6 +239,10 @@
       "production_time": "产出时间",
       "profit": "奖励",
       "shop": "商店"
+    },
+    "theme": {
+      "shop_bonus": "商店增益",
+      "theme": "背景"
     },
     "token": {
       "token": "礼物"
@@ -558,6 +571,9 @@
       "pro_rate": "加成增益速率"
     },
     "game_order": "推出顺序",
+    "pony": {
+      "stars": "星星数"
+    },
     "price": "价格",
     "relevance": "相关性",
     "reverse": "倒序",
