@@ -337,6 +337,10 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
     function thumbnails(strip: HTMLCanvasElement) {
         if (playback) drawPoseStrip(strip, renderer, camera, model!, playback.clip, additional)
     }
+    function toggleRepeat() {
+        setLoop(!state.loop)
+        if (state.loop && state.timeline && !state.playing) return togglePlayback()
+    }
     function setLoop(enabled: boolean) {
         state.loop = enabled
         playback?.action.setLoop(enabled ? THREE.LoopRepeat : THREE.LoopOnce, enabled ? Infinity : 1)
@@ -604,7 +608,7 @@ export function mountViewer(host: HTMLElement, ref: ModelRef, changed: (state: V
         return {model, visible}
     }
     return {ready, play, seek, setLoop, replay, reset, setAutoRotate, setFree, dispose, snapshot, openWardrobe,
-        togglePlayback, selectFrame, thumbnails, capturePNG, exportWebP, downloadSource,
+        togglePlayback, toggleRepeat, selectFrame, thumbnails, capturePNG, exportWebP, downloadSource,
         get wardrobe() { return wardrobe?.profile },
         selectPart: (id: string) => changeWardrobe(value => value.selectPart(id)),
     }

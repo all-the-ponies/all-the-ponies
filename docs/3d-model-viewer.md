@@ -439,12 +439,17 @@ Locking rotation again does the same unless playback is paused. In that case
 it only restores the camera elevation and keeps the selected pose.
 Equipped clothing stays selected.
 
-Models with animations show the timeline and Play/Pause button from the start.
+Models with animations show a timeline, Play/Pause and Repeat from the start.
 Selecting a clip plays it once by default. Completion restores the rest pose
 after the mixer update. The animation on the timeline stays highlighted in
 the list, even after playback ends. Press Play to replay or drag the timeline
 to select a native frame, including the final pose.
 While paused, adjust the view and press Play to continue from that pose.
+Turning Repeat on resumes a paused animation from the current position or
+replays a finished animation from the start. Turning it off keeps a paused
+animation paused and lets a playing animation finish its current cycle.
+Before choosing an animation, Repeat sets the mode for the next selection.
+It only affects live animation playback.
 The camera saves the current view as a transparent PNG without changing playback.
 
 Switching animations aborts the previous request. Unmounting removes controls,

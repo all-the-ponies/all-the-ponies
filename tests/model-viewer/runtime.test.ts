@@ -956,6 +956,33 @@ test('short and long clips keep their native frame range until reset', async () 
     }
 })
 
+test('repeat changes the current action in place and stops at the end of the current cycle', async () => {
+    const f = fixture('eventful')
+    try {
+        await f.viewer.ready
+        await f.viewer.play(f.animation)
+        assert.equal(f.changes.at(-1).loop, false)
+        f.tick(0)
+        f.tick(100)
+        const before = f.viewer.snapshot()
+        const events = f.eventLog.length
+        await f.viewer.toggleRepeat()
+        assert.equal(f.changes.at(-1).loop, true)
+        assert.equal(f.viewer.snapshot().time, before.time)
+        assert.equal(f.eventLog.length, events)
+        for (let time = 200; time <= 2200; time += 100) f.tick(time)
+        assert.equal(f.viewer.snapshot().cycle, 2)
+        assert.equal(f.eventLog.filter(e => e.name === 'stars').length, 3)
+        await f.viewer.toggleRepeat()
+        assert.equal(f.viewer.snapshot().playing, true)
+        for (let time = 2300; time <= 3100; time += 100) f.tick(time)
+        assert.equal(f.viewer.snapshot().timeline.status, 'ended')
+        assert.equal(f.viewer.snapshot().atRest, true)
+        f.viewer.setLoop(true)
+        assert.equal(f.viewer.snapshot().timeline.status, 'ended')
+    } finally { f.close() }
+})
+
 test('scrubbing keeps the current cycle and setting loop mode alone preserves pause', async () => {
     const f = fixture('eventful')
     try {
@@ -975,5 +1002,58 @@ test('scrubbing keeps the current cycle and setting loop mode alone preserves pa
         assert.equal(f.changes.at(-1).loop, false)
         assert.equal(f.viewer.snapshot().timeline.status, 'paused')
         assert.equal(f.viewer.snapshot().time, 2 / 30)
+    } finally { f.close() }
+})
+
+test('turning Repeat off preserves the paused pose and turning it on resumes from that pose', async () => {
+    const f = fixture('eventful')
+    try {
+        await f.viewer.ready
+        await f.viewer.play(f.animation)
+        f.viewer.selectFrame(0)
+        await f.viewer.toggleRepeat()
+        assert.equal(f.viewer.snapshot().playing, true)
+        assert.equal(f.viewer.snapshot().loop, true)
+        f.tick(0)
+        f.tick(95)
+        await f.viewer.togglePlayback()
+        const paused = f.viewer.snapshot()
+        const count = f.eventLog.length
+        await f.viewer.toggleRepeat()
+        const off = f.viewer.snapshot()
+        assert.equal(off.loop, false)
+        assert.equal(off.timeline.status, 'paused')
+        assert.equal(off.time, paused.time)
+        assert.equal(off.timeline.frame, paused.timeline.frame)
+        assert.equal(f.eventLog.length, count)
+        await f.viewer.toggleRepeat()
+        assert.equal(f.viewer.snapshot().playing, true)
+        assert.equal(f.viewer.snapshot().loop, true)
+        assert.equal(f.viewer.snapshot().time, paused.time)
+        assert.equal(f.eventLog.length, count)
+        f.viewer.selectFrame(12)
+        await f.viewer.toggleRepeat()
+        assert.equal(f.viewer.snapshot().timeline.status, 'paused')
+        await f.viewer.toggleRepeat()
+        assert.equal(f.viewer.snapshot().time, .4)
+        assert.equal(f.viewer.snapshot().playing, true)
+        assert.equal(f.viewer.snapshot().loop, true)
+    } finally { f.close() }
+})
+
+test('Repeat restarts a finished action, but never revives one cleared by Reset', async () => {
+    const f = fixture('static')
+    try {
+        await f.viewer.ready
+        await f.viewer.play(f.animation)
+        f.viewer.seek(1)
+        await f.viewer.toggleRepeat()
+        assert.equal(f.viewer.snapshot().time, 0)
+        for (let t = 0; t <= 1100; t += 100) f.tick(t)
+        assert.equal(f.viewer.snapshot().cycle, 1)
+        f.viewer.reset()
+        await f.viewer.toggleRepeat()
+        assert.equal(f.viewer.snapshot().timeline, undefined)
+        assert.equal(f.viewer.snapshot().loop, false)
     } finally { f.close() }
 })

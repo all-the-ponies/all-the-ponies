@@ -371,6 +371,13 @@ onBeforeUnmount(() => {
                         <path v-else d="M11.5 9.25 23.5 16.25 11.5 23.25Z" />
                     </svg>
                 </button>
+                <button class="repeat-motion button-circle button-blue" :aria-pressed="state.loop"
+                    :aria-label="t('model_viewer.repeat')" :title="t('model_viewer.repeat')"
+                    @click="controller?.toggleRepeat()">
+                    <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.75">
+                        <path d="M11 12C15 12 17 20 21 20a4 4 0 0 0 0-8C17 12 15 20 11 20a4 4 0 0 1 0-8Z" />
+                    </svg>
+                </button>
                 <div class="pose-track">
                     <canvas v-if="state.timeline" :key="state.timeline.id" ref="pose-strip" aria-hidden="true"></canvas>
                     <input ref="playhead" type="range" min="0" :max="state.timeline?.last ?? 0"
@@ -557,6 +564,7 @@ onBeforeUnmount(() => {
 .auto-rotate { padding: 0; }
 .auto-rotate:active,
 .auto-rotate[aria-pressed="true"],
+.repeat-motion[aria-pressed="true"],
 .record-animation[aria-pressed="true"] {
     background-image: linear-gradient(var(--bottom-color), var(--top-color));
 }
@@ -586,14 +594,14 @@ onBeforeUnmount(() => {
     align-items: center;
     gap: .45rem;
 }
-.resume-motion {
+.pose-strip > button {
     flex: none;
     width: 2rem;
     height: 2rem;
     margin: 0;
     padding: 0;
 }
-.resume-motion svg { display: block; width: 100%; height: 100%; }
+.pose-strip svg { display: block; width: 100%; height: 100%; }
 .pose-track {
     position: relative;
     flex: 1;
@@ -643,7 +651,7 @@ onBeforeUnmount(() => {
 }
 @container (height < 15rem) {
     .pose-strip { bottom: 0; }
-    .resume-motion { align-self: end; margin-bottom: .25rem; }
+    .pose-strip > button { align-self: end; margin-bottom: .25rem; }
     .pose-track { align-self: end; }
     .pose-track input {
         inset: auto 0 0;

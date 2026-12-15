@@ -33,6 +33,7 @@
     "screenshot": "Take a screenshot",
     "play": "Play animation",
     "pause": "Pause animation",
+    "repeat": "Repeat animation",
     "frame": "Choose animation frame",
     "export_animation": "Export animation as WebP",
     "webp_limit": "Adding this animation would exceed {limit} s.",
@@ -43,7 +44,7 @@
     "controls": {
       "title": "Viewer controls",
       "camera": "Photo",
-      "photo": "Pause or drag the timeline to choose a frame, even after an animation ends. Press Play to resume or replay. Press the camera to save the current view as a transparent PNG.",
+      "photo": "Pause or drag the timeline to choose a frame, even after an animation ends. Press Play to resume or replay. Turn Repeat on to resume or replay in a loop. Turn it off to stay paused or finish the current cycle. Press the camera to save the current view as a transparent PNG.",
       "rotate": "Rotate",
       "pan": "Pan",
       "zoom": "Zoom",
