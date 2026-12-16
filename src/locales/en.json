@@ -75,7 +75,11 @@
     "remove_export": "Remove {name} from download",
     "choose_export": "Choose animations to export",
     "preparing_download": "Preparing download…",
-    "export_progress": "Preparing animations {completed}/{total}…"
+    "export_progress": "Preparing animations {completed}/{total}…",
+    "load_failed_dialog": {
+      "title": "Load failed",
+      "body": "Failed to load model"
+    }
   },
   "button": {
     "cancel": "Cancel",
