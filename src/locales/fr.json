@@ -12,7 +12,8 @@
             "1": "Le site web est développé par {ego}.",
             "2": "Merci à {bass} pour avoir aidé avec le chargement des poneys avec un code d'ami.",
             "3": "La police utilisée est {font}, qui est aussi utilisée dans le jeu.",
-            "4": "Le site web a été développé avec {vue} pour me rendre la vie plus simple et pour permettre une expérience plus dynamique."
+            "4": "Le site web a été développé avec {vue} pour me rendre la vie plus simple et pour permettre une expérience plus dynamique.",
+            "5": "Un grand merci à {melty} pour l'ajout de la visionneuse 3D et la création de certaines ressources"
           }
         },
         "title": "Crédits"
@@ -122,6 +123,7 @@
       "gem_pony": "Poneys à gemmes",
       "not_owned": "Non possédé",
       "npc": "PNJ",
+      "owned": "Possédé",
       "playable": "Jouable",
       "pro": "Pro",
       "quest": "Quête",
@@ -161,6 +163,11 @@
     }
   },
   "game_object": {
+    "booster": {
+      "booster": "Bonus | Bonus",
+      "duration": "Durée",
+      "multiplier": "Multiplicateur"
+    },
     "building": {
       "build_reward": "Récompense de construction",
       "build_skip_cost": "Coût pour passer la construction",
@@ -187,6 +194,9 @@
       "house": "Maison | Maisons",
       "resident": "Résident | Résidents",
       "visitor": "Visiteur | Visiteurs"
+    },
+    "path": {
+      "path": "Chemin | Chemins"
     },
     "pet": {
       "pet": "Familier | Pets"
@@ -229,6 +239,10 @@
       "production_time": "Temps de production",
       "profit": "Bénéfice",
       "shop": "Magasins"
+    },
+    "theme": {
+      "shop_bonus": "Bonus de boutique",
+      "theme": "Thème | Thèmes"
     },
     "token": {
       "token": "Jetons"
@@ -290,8 +304,26 @@
     },
     "stats": {
       "bit_ponies": "Bits Poneys",
+      "bit_shops": "Boutiques à bits",
+      "critters": "Créatures",
+      "gem_ponies": "Poneys à gemmes",
+      "pro_ponies": "Poneys Pro",
       "stars": "Étoiles",
       "wh_collections": "Collections tendances"
+    },
+    "stats_alt": {
+      "bit_ponies": "{count} poneys à bits",
+      "bit_shops": "{count} boutiques à bits",
+      "critters": "{count} créatures",
+      "gem_ponies": "{count} poneys à gemmes",
+      "pro_ponies": "{count} poneys Pro",
+      "stars": "{count} étoiles"
+    },
+    "stats_info": {
+      "bit_ponies": "Poneys ayant des tâches pour collecter des bits",
+      "gem_ponies": "Poneys ayant des tâches pour collecter des gemmes",
+      "shop": "Compte les boutiques à bits, les créatures, les fermes et la grande roue.",
+      "transformable": "Poneys ayant des formes alternatives"
     },
     "title": "Inventaire"
   },
@@ -395,6 +427,59 @@
       "long": "Ailes perdues et labyrinthe",
       "short": "Labyrinthe"
     }
+  },
+  "model_viewer": {
+    "add_export": "Ajouter {name} au téléchargement",
+    "animations": "Animations",
+    "auto_rotate": "Rotation automatique",
+    "back_to_outfits": "Retour aux tenues",
+    "canvas": "Modèle 3D. Utilisez ← et → pour le faire pivoter. Déverrouillez pour l'incliner avec ↑ et ↓.",
+    "choose_export": "Choisir les animations à exporter",
+    "choose_outfit": "Choisir une tenue",
+    "controls": {
+      "camera": "Photo",
+      "mouse": {
+        "pan": "Faites glisser avec le bouton droit de la souris ou maintenez Maj en faisant glisser.",
+        "rotate": "Faites glisser avec le bouton gauche de la souris. Déverrouillez pour incliner. Lorsque le modèle a le focus, utilisez ← → pour tourner et ↑ ↓ pour incliner.",
+        "zoom": "Utilisez la molette."
+      },
+      "pan": "Déplacer",
+      "photo": "Mettez en pause ou faites glisser la frise pour choisir une image, même après la fin d'une animation. Appuyez sur Lecture pour reprendre ou rejouer. Activez Répéter pour reprendre ou rejouer en boucle. Désactivez-le pour rester en pause ou terminer le cycle en cours. Appuyez sur l'appareil photo pour enregistrer la vue actuelle en PNG transparent.",
+      "rotate": "Pivoter",
+      "title": "Commandes de la visionneuse",
+      "touch": {
+        "pan": "Faites glisser deux doigts ensemble.",
+        "rotate": "Faites glisser avec un doigt. Déverrouillez pour incliner.",
+        "zoom": "Pincez pour zoomer ou dézoomer."
+      },
+      "zoom": "Zoom"
+    },
+    "current_appearance": "Porté actuellement",
+    "export_animation": "Exporter l'animation en WebP",
+    "export_progress": "Préparation des animations {completed}/{total}…",
+    "frame": "Choisir l'image de l'animation",
+    "loading": "Chargement du modèle 3D…",
+    "lock_rotation": "Verrouiller la rotation",
+    "open": "Voir le modèle 3D",
+    "outfit_parts": "Éléments de la tenue",
+    "pause": "Mettre l'animation en pause",
+    "play": "Lire l'animation",
+    "preparing_download": "Préparation du téléchargement…",
+    "preview": "Aperçu",
+    "remove_export": "Retirer {name} du téléchargement",
+    "repeat": "Répéter l'animation",
+    "reset": "Réinitialiser la vue",
+    "screenshot": "Prendre une capture d'écran",
+    "select_all": "Tout sélectionner",
+    "slot_body": "Corps",
+    "slot_mane": "Tête",
+    "slot_tail": "Queue",
+    "unlock_rotation": "Déverrouiller la rotation",
+    "wardrobe": "Garde-robe",
+    "webp_download": "Télécharger le WebP",
+    "webp_duration": "{seconds}/{limit} secondes",
+    "webp_frame_progress": "Progression : {completed}/{total} images",
+    "webp_limit": "Ajouter cette animation dépasserait {limit} s."
   },
   "notices": {
     "corrupt_save": {
@@ -539,6 +624,10 @@
       "pro_rate": "Taux de pro"
     },
     "game_order": "Ordre de jeu",
+    "pony": {
+      "stars": "Étoiles"
+    },
+    "price": "Prix",
     "relevance": "Pertinence",
     "reverse": "Inverse",
     "shop": {
