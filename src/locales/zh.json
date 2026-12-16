@@ -13,7 +13,7 @@
             "2": "感谢 {bass} 协助本站实现通过好友码调取云存档的技术支持。",
             "3": "本网站所使用的字体是 {font}，是官游中的同款字体。",
             "4": "本网站使用 {vue} 搭建，使本站工具的使用更具有交互性。",
-            "5": "感谢{melty}提供了部分素材"
+            "5": "感谢{melty}帮助完成了3d模型查看器，且做了些素材"
           }
         },
         "title": "版权归属信息"
@@ -427,6 +427,59 @@
       "long": "消失的翅膀和迷宫",
       "short": "迷宫"
     }
+  },
+  "model_viewer": {
+    "add_export": "添加{name}到下载",
+    "animations": "动画",
+    "auto_rotate": "自动旋转",
+    "back_to_outfits": "返回",
+    "canvas": "模型可以使用←键和→键左右旋转。解锁后可用↑键和↓键上下旋转。",
+    "choose_export": "选择导出动画",
+    "choose_outfit": "选择装扮",
+    "controls": {
+      "camera": "图片",
+      "mouse": {
+        "pan": "右键拖动或按住shift拖动。",
+        "rotate": "用鼠标左键拖动。解锁后可倾斜视角。焦点位于模型时可使用←→键横向旋转，使用↑↓键竖直旋转。",
+        "zoom": "使用滚轮。"
+      },
+      "pan": "平移",
+      "photo": "暂停播放或拖动时间轴即可选取画面，动画结束后仍可操作。点击「播放」可继续播放或重新播放。开启「循环播放」后，动画将继续播放或从头开始循环播放。关闭后，动画将保持暂停状态或在当前轮次播放完毕后停止。点击相机图标可将当前视图保存为透明背景的 PNG 图片。",
+      "rotate": "旋转",
+      "title": "操作说明",
+      "touch": {
+        "pan": "双指平移。",
+        "rotate": "单指旋转，解锁后可自由旋转。",
+        "zoom": "捏合缩放。"
+      },
+      "zoom": "缩放"
+    },
+    "current_appearance": "当前",
+    "export_animation": "导出webp动图",
+    "export_progress": "准备动画{completed}/{total}…",
+    "frame": "选择动画帧",
+    "loading": "正在加载模型…",
+    "lock_rotation": "锁定旋转",
+    "open": "查看3d模型",
+    "outfit_parts": "服装部件",
+    "pause": "暂停动画",
+    "play": "播放动画",
+    "preparing_download": "准备导出…",
+    "preview": "预览",
+    "remove_export": "从下载中移除{name}",
+    "repeat": "循环播放",
+    "reset": "重置视角",
+    "screenshot": "生成截图",
+    "select_all": "全选",
+    "slot_body": "身体",
+    "slot_mane": "头部",
+    "slot_tail": "尾巴",
+    "unlock_rotation": "解锁旋转",
+    "wardrobe": "衣柜",
+    "webp_download": "下载webp",
+    "webp_duration": "{seconds}/{limit}秒",
+    "webp_frame_progress": "进度：{completed}/{total}帧",
+    "webp_limit": "添加此动画将超出时限（{limit}秒）。"
   },
   "notices": {
     "corrupt_save": {
