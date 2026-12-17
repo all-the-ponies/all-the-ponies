@@ -10,9 +10,10 @@
         "message": {
           "credits_list": {
             "1": "تم إنشاء الموقع بواسطة {ego}.",
-            "2": "شكرًا لـ {bass} على مساعدته في جلب المهور باستخدام رمز الصديق.",
+            "2": "شكرًا لـ {bass} على مساعدته في تحميل المهور باستخدام رمز الصداقة.",
             "3": "الخط المستخدم هو{font},و هو ايضا مستخدم في اللعبة.",
-            "4": "تم إنشاء الموقع باستخدام {vue} لتسهيل عملي وإتاحة تجربة أكثر تفاعلية وديناميكية."
+            "4": "تم إنشاء الموقع باستخدام {vue} لتسهيل عملي وإتاحة تجربة أكثر تفاعلية وديناميكية.",
+            "5": "الشكر الجزيل لـ{melty} على إضافة عارض نماذج 3D وإنشاء بعض النماذج"
           }
         },
         "title": "المساهمون"
@@ -69,12 +70,12 @@
     "wiki": "موسوعة"
   },
   "contact": {
-    "description": "لديك سؤال، اقتراح، تبليغ عن عطل، او تريد المشاركة؟ هذا هو المكان المناسب لذلك!",
+    "description": "أتريد أن تسأل، تقترح، تبلغ عن عطل، او أن تساهم في الموقع؟ هذا هو المكان المناسب لذلك!",
     "message": {
       "discord": {
         "button": "انضم للسيرفر",
         "description": "اسأل الاسئلة، قدم الاقتراحات، بلغ عن الأعطال، أو فقط دردش مع المجتمع.",
-        "title": "انضم لسيرفر الديسكورد"
+        "title": "انضم إلى سيرفر الديسكورد"
       },
       "discord_message": "لديك اسئلة، اقتراحات، بلاغ عن عطل؟ انضم لل{server}!",
       "discord_server": "سيرفر الديسكورد",
@@ -89,8 +90,8 @@
       },
       "mlp_game_hangout": {
         "button": "انضم للسيرفر",
-        "description": "",
-        "title": ""
+        "description": "سيرفر ديسكورد غير رسمي للعبة. مرتبط بمنتدى r/MLPIOS.",
+        "title": "سيرفر لعبة مهرتي الصغيرة"
       }
     },
     "title": "تواصل"
@@ -114,13 +115,15 @@
       "used": "مُستخدم"
     },
     "decor": {
-      "can_fuse": "يمكن دمجه",
-      "regular": "عادي"
+      "can_fuse": "قابل للدمج",
+      "regular": "ديكور عادي"
     },
     "pony": {
-      "gem_pony": "مهرات الأحجار الكريمة",
+      "critters": "كائنات",
+      "gem_pony": "مهرات الجواهر",
       "not_owned": "غير مملوك",
       "npc": "شخصية جانبية",
+      "owned": "مملوك",
       "playable": "قابل للعب",
       "pro": "محترف",
       "quest": "مهمة",
@@ -153,233 +156,399 @@
     "title": "متجر الحظ"
   },
   "game": {
-    "content_version": "",
-    "game_version": "",
+    "content_version": "إصدار المحتوى: {version}",
+    "game_version": "إصدار اللعبة: {version}",
     "message": {
       "you_won": "ربحت!"
     }
   },
   "game_object": {
+    "booster": {
+      "booster": "معزِّز | المعزِّزات",
+      "duration": "المدة",
+      "multiplier": "المضاعف"
+    },
     "building": {
-      "build_reward": "",
-      "build_skip_cost": "",
-      "build_time": "",
-      "skip_cost": ""
+      "build_reward": "المكافأة على البناء",
+      "build_skip_cost": "سعر تخطي البناء",
+      "build_time": "مدة البناء",
+      "skip_cost": "سعر التخطي"
     },
     "common": {
-      "size": "",
+      "size": "الحجم",
       "unlock_level": ""
     },
     "decor": {
-      "cannot_fuse": "",
+      "cannot_fuse": "غير قابل للدمج",
       "decor": "ديكور",
-      "effect": "",
+      "effect": "التأثير",
       "fusion_points": "نقاط الدمج",
-      "pro_decor": "",
+      "pro_decor": "@:game_object.decor.decor احترافي",
       "pro_decors": "ديكورات احترافية"
     },
     "house": {
-      "house": "",
-      "resident": "",
-      "visitor": ""
+      "house": "منزل | منازل",
+      "resident": "ساكن | سكَّان",
+      "visitor": "زائر | زوَّار"
+    },
+    "path": {
+      "path": "طريق | الطرق"
     },
     "pet": {
-      "pet": "حيوان أليف | Pets"
+      "pet": "حيوان أليف | حيوانات أليفة"
     },
     "pony": {
-      "arrival_bonus": "",
-      "character": "شخصيات",
-      "level_up_rewards": "",
-      "minigame_cooldown": "",
-      "minigame_skip_cost": "",
-      "pony": "المهور",
+      "arrival_bonus": "مكافأة الوصول",
+      "character": "شخصية | شخصيات",
+      "level_up_rewards": "مكافآت التقدم",
+      "minigame_cooldown": "مدة الانتظار بعد لعبة مصغرة",
+      "minigame_skip_cost": "سعر تخطي لعبة مصغرة",
+      "pony": "مهرة | المهور",
       "transform": "تحول",
-      "transformable": ""
+      "transformable": "قابل للتحول"
     },
     "profile_decorations": {
       "avatar": {
-        "animated": "",
+        "animated": "متحرك؟",
         "avatar": "صورة رمزية | صور رمزية"
       },
       "avatar_frame": {
         "avatar_frame": "إطار | الإطارات"
       },
       "background": {
-        "background": "الخلفية | الخلفيات"
+        "background": "خلفية | الخلفيات"
       },
       "background_frame": {
-        "background_frame": "إطار الخلفية"
+        "background_frame": "إطار الخلفية | إطارات الخلفية"
       },
       "cutie_mark": {
-        "cutie_mark": "علامة الجمال | علامات الجمال"
+        "cutie_mark": "علامة مميزة | العلامات المميزة"
       },
-      "is_default": ""
+      "is_default": "موجود تلقائيًا"
     },
     "road": {
-      "road": "الطرق"
+      "road": "شارع | شوارع"
     },
     "shop": {
-      "gem_shop": "متاجر الأحجار الكريمة",
-      "product": "",
-      "production_time": "",
-      "profit": "",
-      "shop": "المتاجر"
+      "gem_shop": "متاجر الجواهر",
+      "product": "المنتج",
+      "production_time": "مدة الإنتاج",
+      "profit": "الربح",
+      "shop": "متجر | المتاجر"
+    },
+    "theme": {
+      "shop_bonus": "التأثير على المتاجر"
     },
     "token": {
-      "token": "القطع"
+      "token": "قطعة | القطع"
     }
   },
   "group_quests": {
     "name_seasonal": "{name} (@:group_quests.seasonal)",
     "name_tutorial": "{name} (@:group_quests.tutorial)",
-    "pro": "",
-    "random_pro": "",
+    "pro": "احترافي",
+    "random_pro": "عشوائي",
     "seasonal": "موسمي",
     "title": "مهام جماعية",
-    "tutorial": ""
+    "tutorial": "درس تعليمي"
   },
   "guesser": {
-    "description": "",
+    "description": "خمِّن المهرة من الرسمة المظللة",
     "message": {
-      "correct_guesses": "",
-      "guessed_correctly": "",
-      "time": ""
+      "correct_guesses": "التخمينات الصحيحة",
+      "guessed_correctly": "الأجوبة الصحيحة: {ponies}/{total}",
+      "time": "الوقت: {time}"
     },
-    "title": ""
+    "title": "من تلك المهرة؟"
   },
   "home": {
-    "description": "",
+    "description": "ابحث عن المعلومات في لعبة {game_link} وسجِّل ما لديك!",
+    "events": {
+      "current_event": "الفعالية الحالية",
+      "ends_in": "تنتهي بعد {timestamp}",
+      "next_event": "الفعالية القادمة",
+      "starts_in": "تبدأ بعد {timestamp}"
+    },
     "message": {
-      "affiliates": "",
-      "game_name": "",
-      "links": ""
+      "affiliates": "الشركاء",
+      "game_name": "مهرتي الصغيرة: أميرة السحر",
+      "links": "الروابط"
     },
     "things_to_do": {
-      "browse": "",
-      "title": ""
+      "browse": "تصفح",
+      "title": "أشياء يمكنك فعلها"
     }
+  },
+  "info_card": {
+    "error": "خطأ",
+    "important": "مهم",
+    "info": "معلومات",
+    "note": "ملاحظة",
+    "tip": "نصيحة",
+    "warning": "تحذير"
   },
   "inventory": {
     "message": {
-      "add_more": "",
+      "add_more": "أضف بعض الـ{category}",
       "dialog": {
         "export": {
-          "category": "",
-          "format": ""
+          "category": "الصنف:",
+          "format": "الصيغة:"
         }
       }
     },
     "stats": {
-      "stars": ""
+      "bit_ponies": "مهور جامعة للنقود",
+      "bit_shops": "المتاجر النقدية",
+      "critters": "كائنات",
+      "gem_ponies": "مهور جامعة للجواهر",
+      "pro_ponies": "مهور احترافيات",
+      "stars": "نجوم",
+      "wh_collections": "مجموعة الأكثر رواجًا"
+    },
+    "stats_alt": {
+      "bit_ponies": "{count} مهور جامعة للنقود",
+      "bit_shops": "{count} متاجر نقدية",
+      "critters": "{count} كائنات",
+      "gem_ponies": "{count} مهور جامعة للجواهر",
+      "pro_ponies": "{count} مهور احترافيات",
+      "stars": "{count} نجوم"
+    },
+    "stats_info": {
+      "bit_ponies": "مهور لديهن مهام لجمع النقود",
+      "gem_ponies": "مهور لديهن مهام لجمع الجواهر",
+      "shop": "يتضمن المتاجر والكائنات والمزارع وعجلة الملاهي.",
+      "transformable": "مهور لديهن أشكال بديلة"
     },
     "title": "المخزون"
   },
   "lists": {
     "button": {
-      "add_to_list": "",
-      "create_list": "",
-      "edit": "",
-      "new_wishlist": ""
+      "add_to_list": "إضافة إلى قائمة الرغبات",
+      "create_list": "إنشاء قائمة رغبات",
+      "edit": "تعديل",
+      "new_wishlist": "+ قائمة رغبات جديدة"
     },
     "dialog": {
       "add_to_list": {
-        "title": ""
+        "title": "إضافة إلى قائمة الرغبات"
       },
       "choose_image": {
-        "title": ""
+        "title": "اختيار الصورة"
       },
       "confirm_delete": {
-        "body": "",
-        "title": ""
+        "body": "متأكد أنك تريد إلغاء \"{list}\"؟",
+        "title": "إلغاء قائمة الرغبات؟"
       },
       "create_list": {
         "message": {
-          "name": "",
-          "name_required": "",
-          "wishlist": ""
+          "name": "الإسم:",
+          "name_required": "الإسم مطلوب",
+          "wishlist": "قائمة الرغبات"
         },
-        "title": ""
+        "title": "إنشاء قائمة رغبات"
       }
     },
     "messages": {
-      "empty_list": "",
-      "no_lists": "",
-      "wishlist": ""
+      "empty_list": "لا يوجد شيء هنا. يمكنك إضافة {ponies}.",
+      "no_lists": "لا توجد أي قوائم رغبات.",
+      "wishlist": "قائمة الرغبات"
     },
-    "title": ""
+    "title": "قوائم الرغبات"
   },
   "location": {
     "canterlot": "كانترلوت",
-    "changeling_kingdom": "مملكة تشانجلينغ",
+    "changeling_kingdom": "مملكة التشينجلينق",
     "crystal_empire": "إمبراطورية الكريستال",
     "everfree_forest": "غابة إفرفري",
     "klugetown": "كلوجيتاون",
     "maze": "زنزانة المتاهة",
-    "ponyville": "بونيفيل",
-    "sweet_apple_acres": "فدادين التفاح اللذيذ",
-    "town": "",
-    "unknown": ""
+    "ponyville": "بونيفل",
+    "sweet_apple_acres": "حقول التفاح الحلو",
+    "town": "بلدة",
+    "unknown": "مجهول"
   },
   "maze": {
+    "dialog": {
+      "reset": {
+        "body": "متأكد أنك تريد إلغاء تقدمك؟",
+        "title": "إعادة البدء؟"
+      }
+    },
+    "message": {
+      "boss": {
+        "required_energy": "الطاقة اللازمة: {energy}",
+        "required_power": "القوة اللازمة: {power}",
+        "rewards": "المكافآت"
+      },
+      "coin_shop": {
+        "produces": "ينتج:",
+        "skip_cost": "التخطي: {cost}",
+        "time": "كل {duration}"
+      },
+      "helpers": {
+        "no_helpers": "ليس لديك مساعدين. يمكنك إضافتهم برمز الصداقة الخاصة بك",
+        "title": "المساعدون"
+      },
+      "import_progress": "جاري الإضافة:",
+      "maze_energy": "طاقة المتاهة",
+      "not_active": "المتاهة غير مفعَّلة",
+      "update_note": {
+        "outdated": "البيانات المستعملة مأخوذة من السنة الماضية، فقد تكون غير دقيقة بالنسبة للسنة الحالية.",
+        "updated": "تم التحديث، وجميع البيانات مأخوذة من السنة الحالية!"
+      }
+    },
+    "pony_card": {
+      "power": "قوة",
+      "upgraded": "مطوَّر"
+    },
+    "tile": {
+      "boss": "الخصم",
+      "chest": "صندوق",
+      "coin_shop": "متجر العملة السحرية",
+      "helper_shop": "المتجر السحري",
+      "locked": "مقفول",
+      "miniboss": "مينوتوروسيلوس",
+      "selected": "مختار"
+    },
+    "tips": {
+      "buying_helpers": "قم بشراء المهرة الأرخص فقط، ولا تعود إلى المتاجر الماضية، وإلا ستنفذ عملاتك ولن تستطيع أن تتقدم!"
+    },
     "title": {
-      "long": "الأجنحة المفقودة والأمور الغامضة"
+      "long": "الأجنحة المفقودة والأمور الغامضة",
+      "short": "متاهة"
     }
+  },
+  "model_viewer": {
+    "add_export": "إضافة {name} إلى التحميل",
+    "animations": "الرسوم المتحركة",
+    "auto_rotate": "الدوران التلقائي",
+    "back_to_outfits": "العودة إلى الملابس",
+    "canvas": "نموذج ثلاثي الأبعاد. استعمل → و← للدوران. افتح رمز القفل للدوران الرأسي باستعمال ↑ و↓.",
+    "choose_export": "اختيار الرسوم المتحركة للتصدير",
+    "choose_outfit": "اختيار الملابس",
+    "controls": {
+      "camera": "صورة",
+      "mouse": {
+        "pan": "اسحب بزر الفأرة الأيمن او اضغط Shift واسحب بزر الفأرة الأيسر.",
+        "rotate": "اسحب بزر الفأرة الأيسر. اضغط رمز القفل للدوران الرأسي. استعمل → ← للدوران الأفقي و↑ ↓ للدوران الرأسي.",
+        "zoom": "استعمل عجلة الفأرة."
+      },
+      "pan": "تحريك الصورة",
+      "photo": "قم بتوقيف الحركة أو سحب الخط الزمني لاختيار إطار، وإن انتهت الحركة. قم بالبدء لاستئناف أو إعادة بدء الحركة. قم بتشغيل التكرار لاستئناف أو إعادة بدء الحركة بشكل مستمر. اغلقها لتوقيف الحركة عند انتهاء الدورة الحالية. اضغط الكاميرا لحفظ الإطار الحالي بصيغة PNG بخلفية شفافة.",
+      "rotate": "دوران",
+      "title": "تحكم العارض",
+      "touch": {
+        "pan": "اسحب باصبعين.",
+        "rotate": "اسحب باصبع واحد. اضغط رمز القفل للدوران الرأسي.",
+        "zoom": "قم بتقريب أو تبعيد اصبعين معًا."
+      },
+      "zoom": "التكبير والتصغير"
+    },
+    "current_appearance": "الملبوس حاليًا",
+    "export_animation": "تصدير الرسم المتحرك بصيغة Webp",
+    "export_progress": "تجهيز الرسوم المتحركة {completed}/{total}…",
+    "frame": "اختيار إطار التحريك",
+    "loading": "تحميل النموذج ذو ثلاثة أبعاد…",
+    "lock_rotation": "إيقاف الدوران",
+    "open": "عرض النموذج ذو ثلاثة أبعاد",
+    "outfit_parts": "أجزاء الملابس",
+    "pause": "وقف الحركة",
+    "play": "بدء الحركة",
+    "preparing_download": "تجهيز التحميل…",
+    "preview": "عرض مسبق",
+    "remove_export": "إزالة {name} من التحميل",
+    "repeat": "تكرار الحركة",
+    "reset": "إعادة ضبط العرض",
+    "screenshot": "أخذ لقطة شاشة",
+    "select_all": "اختيار الكل",
+    "slot_body": "البدن",
+    "slot_mane": "الرأس",
+    "slot_tail": "الذيل",
+    "unlock_rotation": "تفعيل الدوران",
+    "wardrobe": "خزانة الملابس",
+    "webp_download": "تحميل ملف WebP",
+    "webp_duration": "{seconds}/{limit} ثواني",
+    "webp_frame_progress": "جاري التصدير: {completed}/{total} إطارات",
+    "webp_limit": "إضافة هذا الرسم المتحرك سيتجاوز {limit} ثواني."
   },
   "notices": {
     "corrupt_save": {
-      "body": "",
-      "button": "",
-      "title": ""
+      "body": "هناك مشكلة اكتُشفت يمكنها تخريب حفظك السحابي. بإمكانك التأكد من تعرضك لها من خلال ضخط \"@:{'notices.corrupt_save.button'}\"",
+      "button": "انظر المزيد",
+      "title": "مهم"
     },
     "help_wanted": {
-      "body": "",
-      "title": ""
+      "body": "إنني أتحدث بالإنقليزية فقط، فلا يمكنني ترجمة الموقع إلى اللغات الأخرى. إن كانت لغتك الموجودة على الموقع غير مترجمة أو مترجمة بشكل سيء، سيفرحني مساعدتك. البرمجة غير مطلوبة لأن Weblate تجعل الترجمة سهل للجميع ولا تحتاج إلى البرمجة.",
+      "title": "المساعدة مطلوبة!"
+    },
+    "v5_arks": {
+      "body": "للأسف لن يستطيع الموقع استعمال التحديث الأخير لأن Gameloft قد غيرت طريقة حفظ ملفات اللعة، وأدى ذلك الى تخريب الأدوات التي استعملها لقراءتهم. أنا وبعض مستخرجو البيانات نعمل على استخراج الملفات الجديدة، ولكن لا تتوقعوا أي شيء قريبًا.",
+      "title": "مهم"
+    },
+    "v5_arks_cracked": {
+      "body": "يسرني الإعلان عن تحديث الموقع لإصدار {version} بعدما عرفنا كيفية استخراج الملفات! شكرًا لكل من ساعدوا، وشكرًا للجميع على صبركم.",
+      "title": "تحديث"
+    }
+  },
+  "player_card": {
+    "current_xp": "نقاط الخبرة الحالية: {current_value} من {max_value}",
+    "level": "المرحلة: {level}",
+    "name": "الإسم: {name}",
+    "player_stat": {
+      "collections": "{count} المجموعات",
+      "costumes": "{count} الملابس",
+      "gem_shops": "{count} متاجر الجواهر",
+      "ponies": "{count} المهور",
+      "shops": "{count} المتاجر",
+      "transformables": "{count} المهور المتحولة",
+      "wh_collections": "{count} مجموعات الأكثر رواجًا"
     }
   },
   "player_info": {
-    "friend_code": "رمز الصديق",
-    "join_date": "",
-    "total_playtime": ""
+    "friend_code": "رمز الصداقة",
+    "join_date": "تاريخ التسجيل:",
+    "total_playtime": "مدة اللعب الإجمالية:"
   },
   "pony_quiz": {
-    "description": "",
+    "description": "اختبر علمك للعبة مهرتي الصغيرة: أميرة السحر، واكتشف كم مهرة يمكنك تسميتها. قد يكون الاختبار ممتع وإن لم تلعب اللعبة، لأن أغلب مهور الجيل الرابع موجودات في اللعبة (وهناك بعض مهور الجيل الأول).",
     "message": {
-      "win_message": ""
+      "win_message": "مبروك! بذلت {time} لتسمي {num_ponies}@.lower:game_object.pony.pony"
     },
     "options": {
-      "case_sensitive": "",
-      "ignore_accents": "",
-      "ignore_punctuation": "",
-      "ignore_spaces": "",
-      "include_unused": ""
+      "case_sensitive": "التفريق بين الحروف الكبيرة والصغيرة",
+      "ignore_accents": "تجاهل اللهجات",
+      "ignore_punctuation": "تجاهل علامات الترقيم",
+      "ignore_spaces": "تجاهل المسافات",
+      "include_unused": "تضمُّن المهرات الغير مستعملة"
     },
-    "time": "",
-    "title": ""
+    "time": "الوقت",
+    "title": "اختبار"
   },
   "price_history": {
     "header": {
-      "date": "",
-      "price": "",
+      "date": "التاريخ",
+      "price": "السعر",
       "royal": "ملكي",
       "tokens": "القطع"
     },
     "message": {
-      "whats_hot": "ما الجديد"
+      "whats_hot": "الأكثر رواجًا"
     },
-    "title": ""
+    "title": "سجل الأسعار"
   },
   "save_check": {
-    "description": "",
+    "description": "تأكد من جودة ملفك المحفوظ",
     "messages": {
       "explanation": {
-        "first": "",
-        "fourth": "",
-        "second": "",
-        "third": ""
+        "first": "قد تكون لاحظت أن بعد صيانة اللعبة، أصبح العديد منكم غير قادرين على عرض ملفاتكم على الموقع، وهو نفس الخطأ الذي يؤدي إلى مشكلة عدم القدرة على زيارة الأصدقاء بسبب \"عدم وجوب الإنترنت\".",
+        "fourth": "يمكنك التأكد من تعرضك للمشكلة هنا.",
+        "second": "بعد القليل من البحث، وجد مستخرجو البيانات سبب الخطأ.",
+        "third": "الخطأ نتيجة إفساد حفظك السحابي. أنا غير متأكد من سبب حدوث هذا الشيء، ولكنه أمر مخيف."
       },
       "status": {
-        "affected": "",
-        "safe": ""
+        "affected": "للأسف الظاهر أنكم قد تكونوا معرضين للمشكلة",
+        "safe": "الظاهر أن ملفاتكم خالية من المشكلات إلى الحين"
       },
       "what_can_you_do": {
         "body": "",
