@@ -12,10 +12,11 @@
             "1": "Die Website wurde von {ego} erstellt.",
             "2": "Ein Dankeschön geht an {bass} für das Laden der Ponys mit einem Freundcode.",
             "3": "Die Schriftart, welche ich für diese Website verwendet habe heißt {font} und ist dieselbe wie im Spiel selbst.",
-            "4": "Diese Website wurde mithilfe von {vue} erstellt, um mir die Arbeit zu erleichtern und für eine dynamische Erfahrung zu sorgen."
+            "4": "Diese Website wurde mithilfe von {vue} erstellt, um mir die Arbeit zu erleichtern und für eine dynamische Erfahrung zu sorgen.",
+            "5": "Ein großes Danke an {melty}, weil sie den 3D-Modell-viewer hinzugefügt hat und ein paar Assets erstellt hat"
           }
         },
-        "title": "Credits"
+        "title": "Danksagung"
       },
       "translations": {
         "title": "Übersetzungen"
@@ -80,7 +81,7 @@
       "discord_server": "Discord Server",
       "github": {
         "button": "Öffne Repository",
-        "description": "Schau dir den Quellcode an, die offenen Probleme oder mach eine Pull-Request.",
+        "description": "Schau dir den Quellcode oder offenen Probleme an oder mach eine Pull-Request.",
         "title": "Auf GitHub anzeigen"
       },
       "help_wanted": {
@@ -90,7 +91,7 @@
       "mlp_game_hangout": {
         "button": "Server beitreten",
         "description": "Community Server zum Spiel. Verbunden mit dem r/MLPIOS Subreddit.",
-        "title": "MLP Game Hangout"
+        "title": "MLP Spiele-hangout"
       }
     },
     "title": "Kontakt"
@@ -115,12 +116,14 @@
     },
     "decor": {
       "can_fuse": "Kann verschmolzen werden",
-      "regular": "Regulär"
+      "regular": "Reguläre Dekoration"
     },
     "pony": {
+      "critters": "Farmtiere",
       "gem_pony": "Gem Ponys",
       "not_owned": "Nicht im Besitz",
       "npc": "NPC",
+      "owned": "Im Besitz",
       "playable": "Spielbar",
       "pro": "Profi",
       "quest": "Aufgabe",
@@ -160,6 +163,11 @@
     }
   },
   "game_object": {
+    "booster": {
+      "booster": "Booster",
+      "duration": "Dauer",
+      "multiplier": "Multiplikator"
+    },
     "building": {
       "build_reward": "Baubelohnung",
       "build_skip_cost": "Bauüberspringungskosten",
@@ -186,6 +194,9 @@
       "house": "Haus | Häuser",
       "resident": "Bewohner*in | Bewohner*innen",
       "visitor": "Besucher | Besucher"
+    },
+    "path": {
+      "path": "Weg | Wege"
     },
     "pet": {
       "pet": "Haustier | Haustiere"
@@ -229,6 +240,10 @@
       "profit": "Umsatz",
       "shop": "Laden | Läden"
     },
+    "theme": {
+      "shop_bonus": "Laden-bonus",
+      "theme": "Thema | Themen"
+    },
     "token": {
       "token": "Marke | Marken"
     }
@@ -265,8 +280,8 @@
       "links": "Links"
     },
     "things_to_do": {
-      "browse": "Suchen",
-      "title": "Aktivitäten"
+      "browse": "Durchstöbern",
+      "title": "Sachen, die noch zu machen sind"
     }
   },
   "info_card": {
@@ -288,8 +303,27 @@
       }
     },
     "stats": {
+      "bit_ponies": "Bit-Ponys",
+      "bit_shops": "Bit-Läden",
+      "critters": "Farmtiere",
+      "gem_ponies": "Edelstein-Ponys",
+      "pro_ponies": "Profi-Ponys",
       "stars": "Sterne",
       "wh_collections": "„Was angesagt ist“-Sammlungen"
+    },
+    "stats_alt": {
+      "bit_ponies": "{count} Bit-Ponys",
+      "bit_shops": "{count} Bit-Läden",
+      "critters": "{count} Farmtiere",
+      "gem_ponies": "{count} Edelstein-Ponies",
+      "pro_ponies": "{count} Profi-Ponys",
+      "stars": "{count} Sterne"
+    },
+    "stats_info": {
+      "bit_ponies": "Ponys, die Aufgaben für Bits haben",
+      "gem_ponies": "Ponys, die Aufgaben für Edelsteine haben",
+      "shop": "Zähle die Bit-Läden, Farmtiere, Futterfarmen und das Riesenrad.",
+      "transformable": "Ponys, die alternative Formen haben"
     },
     "title": "Inventar"
   },
@@ -331,11 +365,11 @@
     "canterlot": "Canterlot",
     "changeling_kingdom": "Wechselpony- Königreich",
     "crystal_empire": "Kristall|-|Königreich",
-    "everfree_forest": "Everfree Forest",
+    "everfree_forest": "Everfree-Wald",
     "klugetown": "Klugetown",
     "maze": "Labyrinth-Kerker",
     "ponyville": "Ponyville",
-    "sweet_apple_acres": "Sweet Apple Acres",
+    "sweet_apple_acres": "Süße Apple Acres",
     "town": "Dorf",
     "unknown": "Unbekannt"
   },
@@ -362,7 +396,7 @@
         "title": "Helfer"
       },
       "import_progress": "Fortschritt des Importierens:",
-      "legend": "Legendär",
+      "legend": "Legende",
       "maze_energy": "Energie des Labyrinths",
       "not_active": "Labyrinth nicht aktiv",
       "update_note": {
@@ -387,16 +421,69 @@
       "start": "Anfang"
     },
     "tips": {
-      "buying_helpers": "Kauf dir immer nur das günstigste Pony und geh nicht zurück zu früheren Shops, sonst wirst du softlocked, da du nicht mehr genug Geld hast!"
+      "buying_helpers": "Kauf dir immer nur das günstigste Pony und geh nicht zurück zu früheren Shops, sonst bleibst du stecken, da du nicht mehr genug Geld hast!"
     },
     "title": {
       "long": "Verschwundene Flügel und Labyrinthe",
       "short": "Labyrinth"
     }
   },
+  "model_viewer": {
+    "add_export": "{name} zum Download hinzufügen",
+    "animations": "Animationen",
+    "auto_rotate": "Automatisches Drehen",
+    "back_to_outfits": "Zurück zu den Bekleidungen",
+    "canvas": "3D-Modell. Nutze ← und → um es zu drehen. Kippe es mit ↑ und ↓.",
+    "choose_export": "Animationen zum Exportieren auswählen",
+    "choose_outfit": "Eine Bekleidung wählen",
+    "controls": {
+      "camera": "Foto",
+      "mouse": {
+        "pan": "Ziehen mit der rechten Maustaste oder Hochstelltaste halten und ziehen.",
+        "rotate": "Ziehen mit der linken Maustaste. Freischalten um zu kippen. Wenn das Model fokussiert ist, nutze ← → zum Drehen und ↑ ↓ zum Kippen.",
+        "zoom": "Nutze das Scroll-rad."
+      },
+      "pan": "Kamera bewegen",
+      "photo": "Pausiere oder ziehe den Zeitstreifen um einen Frame zu wählen, sogar nach dem die Animation endet. Drücke abspielen um weiter abzuspielen oder zu wiederholen. Schalte Wiederholen an um in einer Dauerschleife weiter abzuspielen oder zu wiederholen. Schalte es aus um pausiert zu bleiben oder den Aktuellen Zyklus abzuschließen. Drücke auf die Kamera um deine aktuelle Ansicht as ein transparentes PNG zu speichern.",
+      "rotate": "Drehen",
+      "title": "Zuschauer-Steuerug",
+      "touch": {
+        "pan": "Schiebe zwei Finger zusammen.",
+        "rotate": "Mit einem Finger ziehen. Freischalten um zu kippen.",
+        "zoom": "Rein und raus zoomen."
+      },
+      "zoom": "Zoomen"
+    },
+    "current_appearance": "Gerade getragen",
+    "export_animation": "Animation as WebP exportieren",
+    "export_progress": "Animationen werden vorbereitet ({completed}/{total})…",
+    "frame": "Animations-Frame wählen",
+    "loading": "3D-Modell wird geladen…",
+    "lock_rotation": "Drehen versperren",
+    "open": "3D-Modell ansehen",
+    "outfit_parts": "Bekleidungsteile",
+    "pause": "Animation pausieren",
+    "play": "Animation abspielen",
+    "preparing_download": "Download wird vorbereitet…",
+    "preview": "Vorschau",
+    "remove_export": "{name} vom Download entfernen",
+    "repeat": "Animation wiederholen",
+    "reset": "Ansicht zurücksetzen",
+    "screenshot": "Einen Screenshot machen",
+    "select_all": "Alle auswählen",
+    "slot_body": "Körper",
+    "slot_mane": "Kopf",
+    "slot_tail": "Schwanz",
+    "unlock_rotation": "Drehung freischalten",
+    "wardrobe": "Ankleidezimmer",
+    "webp_download": "WebP herunterladen",
+    "webp_duration": "{seconds}/{limit} Sekunden",
+    "webp_frame_progress": "Fortschritt: {completed}/{total} Frames",
+    "webp_limit": "Das hinzufügen dieser Animation würde {limit} s überlasten."
+  },
   "notices": {
     "corrupt_save": {
-      "body": "Kürzlich wurde ein Bug gefunden, bei dem der Spielstand im Cloudspeicher verloren geht. Schau nach, ob es dich betrifft, indem du „@:{'notices.corrupt_save.button'}“ klickst.",
+      "body": "Kürzlich wurde ein Bug gefunden, bei dem der Spielstand im Cloudspeicher verloren geht. Schau nach, ob es dich betrifft, indem du „@:{'notices.corrupt_save.button'}“ klickst",
       "button": "Erfahre mehr",
       "title": "Wichtig"
     },
@@ -435,7 +522,7 @@
   "pony_quiz": {
     "description": "Überprüfe dein Wissen vom My Little Pony: Magic Princess Spiel und schaue, wie viele Ponys du aufzählen kannst. Auch wenn du nicht das Spiel spielst kann es Spaß machen, da die meisten G4 Ponys im Spiel sind. (Dazu auch noch einige G1 Ponys).",
     "message": {
-      "win_message": "Glückwunsch! Du hast in {time} alle {num_ponies}@.lower:game_object.pony.pony benannt!"
+      "win_message": "Glückwunsch! Du hast in {time} alle {num_ponies}@.lower:game_object.pony.pony benannt"
     },
     "options": {
       "case_sensitive": "Groß- und Kleinschreibung beachten",
@@ -455,7 +542,7 @@
       "tokens": "Marken"
     },
     "message": {
-      "whats_hot": "Was Angesagt Ist!"
+      "whats_hot": "Was angesagt ist"
     },
     "title": "Verlauf des Preises"
   },
@@ -513,7 +600,7 @@
   },
   "sidebar": {
     "activities": "Aktivitäten",
-    "browse": "Suchen",
+    "browse": "Stöbern",
     "game_info": "Spielinformationen",
     "player": "Spieler",
     "profile_decorations": "Profildekorationen"
@@ -537,6 +624,10 @@
       "pro_rate": "Pro Wahrscheinlichkeit"
     },
     "game_order": "Spiel Reihenfolge",
+    "pony": {
+      "stars": "Sterne"
+    },
+    "price": "Preis",
     "relevance": "Relevanz",
     "reverse": "Umgekehrt",
     "shop": {
