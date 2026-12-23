@@ -230,9 +230,6 @@
       },
       "is_default": "是否为常驻头像"
     },
-    "road": {
-      "road": "道路"
-    },
     "shop": {
       "gem_shop": "宝石商店",
       "product": "产出",
@@ -479,7 +476,7 @@
     "webp_download": "下载webp",
     "webp_duration": "{seconds}/{limit}秒",
     "webp_frame_progress": "进度：{completed}/{total}帧",
-    "webp_limit": "添加此动画将超出时限（{limit}秒）。"
+    "webp_limit": "添加此动画将超出时限（{duration}）。"
   },
   "notices": {
     "corrupt_save": {

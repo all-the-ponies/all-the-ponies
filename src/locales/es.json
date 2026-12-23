@@ -12,7 +12,8 @@
             "1": "La página web está construida por {ego}.",
             "2": "Gracias a {bass} por ayudar a descargar ponis con el codigo de amigo.",
             "3": "La fuente usada es {font}, que también es la utilizada en el juego.",
-            "4": "La página web se construyó usando {vue} para hacer mi vida más fácil y permitir una experiencia más dinámica."
+            "4": "La página web se construyó usando {vue} para hacer mi vida más fácil y permitir una experiencia más dinámica.",
+            "5": "Muchas gracias a {melty} por añadir el visualizador de modelos 3d y por la creacion de algunos assetts"
           }
         },
         "title": "Créditos"
@@ -115,13 +116,14 @@
     },
     "decor": {
       "can_fuse": "Puede fusionarse",
-      "regular": "Normal"
+      "regular": "Decoración regular"
     },
     "pony": {
       "critters": "Criaturas",
       "gem_pony": "Ponis de Gemas",
       "not_owned": "No adquirido",
       "npc": "NPC",
+      "owned": "Adquirido",
       "playable": "Jugable",
       "pro": "Pro",
       "quest": "Misiones",
@@ -161,6 +163,11 @@
     }
   },
   "game_object": {
+    "booster": {
+      "booster": "Potenciador | Potenciadores",
+      "duration": "Duración",
+      "multiplier": "Multiplicador"
+    },
     "building": {
       "build_reward": "Recompensa por construir",
       "build_skip_cost": "Costo de omitir la construcción",
@@ -187,6 +194,9 @@
       "house": "Casa | Casas",
       "resident": "Residente | Residentes",
       "visitor": "Visitante | Visitantes"
+    },
+    "path": {
+      "path": "Camino | Caminos"
     },
     "pet": {
       "pet": "Mascota | Mascotas"
@@ -220,15 +230,16 @@
       },
       "is_default": "Es predeterminado"
     },
-    "road": {
-      "road": "Camino | Caminos"
-    },
     "shop": {
       "gem_shop": "Tiendas De Gemas",
       "product": "Producto",
       "production_time": "Tiempo de Producción",
       "profit": "Ganancia",
       "shop": "Negocio | Negocios"
+    },
+    "theme": {
+      "shop_bonus": "Bonificación de la tienda",
+      "theme": "Tema | Temas"
     },
     "token": {
       "token": "Fichas"
@@ -290,17 +301,25 @@
     },
     "stats": {
       "bit_ponies": "Ponis de Bits",
-      "bit_shops": "Tinda de Bits",
+      "bit_shops": "Tienda de Bits",
       "critters": "Criaturas",
       "gem_ponies": "Ponis de Gemas",
-      "pro_ponies": "Ponis Pro",
-      "stars": "{count} de estrellas",
+      "pro_ponies": "Ponis Profesionales",
+      "stars": "Estrellas",
       "wh_collections": "Colecciones Novedosas"
     },
     "stats_alt": {
-      "bit_ponies": "Ponis de Bits"
+      "bit_ponies": "{count} Ponis de Bits",
+      "bit_shops": "{count} Tiendas de Bits",
+      "critters": "{count} Animales",
+      "gem_ponies": "{count} Ponis de Gemas",
+      "pro_ponies": "{count} Ponis Profesionales",
+      "stars": "{count} Estrellas"
     },
     "stats_info": {
+      "bit_ponies": "Ponis que tienen tareas para recolectar bits",
+      "gem_ponies": "Ponis que tienen tareas para recolectar gemas",
+      "shop": "Cuenta Tiendas de Bits, Animales, Granjas de Comida y la Noria.",
       "transformable": "Ponis con formas alternativas"
     },
     "title": "Inventario"
@@ -406,6 +425,63 @@
       "short": "Laberinto"
     }
   },
+  "model_viewer": {
+    "add_export": "Añadir {name} para descargar",
+    "animations": "Animaciones",
+    "auto_rotate": "Autorrotación",
+    "back_to_outfits": "Volver a los conjuntos",
+    "canvas": "Modelo 3D. Usa ← y → para rotar. Desbloquea la rotación para inclinar con ↑ y ↓.",
+    "choose_export": "Elegir animación para exportar",
+    "choose_outfit": "Elije un conjunto",
+    "controls": {
+      "camera": "Foto",
+      "mouse": {
+        "pan": "Arrastra con el botón derecho del ratón o mantén pulsada la tecla Shift y arrastra.",
+        "rotate": "Arrastra con el botón izquierdo del ratón. Desbloquea para inclinar. Con el modelo seleccionado, usa ← → para girar y ↑ ↓ para inclinar.",
+        "zoom": "Usa la rueda del ratón."
+      },
+      "pan": "Desplazarse",
+      "photo": "Pausa o arrastra la línea de tiempo para seleccionar un fotograma, incluso después de que finalice la animación. Pulsa Reproducir para reanudar o repetir la animación. Activa la Repetición para reanudar o repetir la reproducción en bucle. Desactívalo para mantener la animación en pausa o finalizar el ciclo actual. Pulsa la cámara para guardar la vista actual como una imagen PNG transparente.",
+      "rotate": "Rotar",
+      "title": "Controles de visualización",
+      "touch": {
+        "pan": "Desliza dos dedos juntos.",
+        "rotate": "Arrastra con un dedo. Desbloquea para inclinar.",
+        "zoom": "Une o separa los dedos."
+      },
+      "zoom": "Zoom"
+    },
+    "current_appearance": "Actualmente lleva puesto",
+    "export_animation": "Exportar animación como WebP",
+    "export_progress": "Preparando animación {completed}/{total}…",
+    "frame": "Seleccione fotograma",
+    "load_failed_dialog": {
+      "body": "No se pudo cargar el modelo",
+      "title": "Error de carga"
+    },
+    "loading": "Cargando modelo 3D…",
+    "lock_rotation": "Bloquear Rotación",
+    "open": "Ver modelo 3D",
+    "outfit_parts": "Partes de conjuntos",
+    "pause": "Pausar animación",
+    "play": "Reproducir animación",
+    "preparing_download": "Preparando descarga…",
+    "preview": "Previsualización",
+    "remove_export": "Remover {name} de la descarga",
+    "repeat": "Repetir animación",
+    "reset": "Resetear vista",
+    "screenshot": "Tomar captura de pantalla",
+    "select_all": "Seleccionar Todos",
+    "slot_body": "Cuerpo",
+    "slot_mane": "Cabeza",
+    "slot_tail": "Cola",
+    "unlock_rotation": "Desbloquear rotación",
+    "wardrobe": "Vestimentas",
+    "webp_download": "Descargar WebP",
+    "webp_duration": "{seconds}/{limit} segundos",
+    "webp_frame_progress": "Progreso: {completed}/{total} fotograma",
+    "webp_limit": "Añadir esta animación excederia {duration}."
+  },
   "notices": {
     "corrupt_save": {
       "body": "Se ha encontrado un error que puede causar corrupción en el guardado en la nube. Puedes chequear si te esta afectando haciendo click en \"@:{'notices.corrupt_save.button'}\"",
@@ -441,8 +517,8 @@
   },
   "player_info": {
     "friend_code": "Código De Amigo",
-    "join_date": "Fecha en que se unio:",
-    "total_playtime": "Tiempo total de juego:"
+    "join_date": "Fecha en que se unió:",
+    "total_playtime": "Tiempo de juego total:"
   },
   "pony_quiz": {
     "description": "Pon a prueba tus conocimientos sobre el juego My Little Pony: Magia, y ve cuantos ponis puedes nombrar. Puede ser divertido incluso si no juegas el juego ya que muchos ponis de la generación 4 están en el juego (incluso algunos de la generación 1).",
@@ -549,6 +625,10 @@
       "pro_rate": "Efecto Pro"
     },
     "game_order": "Orden del Juego",
+    "pony": {
+      "stars": "Estrellas"
+    },
+    "price": "Precio",
     "relevance": "Relevancia",
     "reverse": "Inverso",
     "shop": {
