@@ -301,10 +301,10 @@
     },
     "stats": {
       "bit_ponies": "Ponis de Bits",
-      "bit_shops": "Tinda de Bits",
+      "bit_shops": "Tienda de Bits",
       "critters": "Criaturas",
       "gem_ponies": "Ponis de Gemas",
-      "pro_ponies": "Ponis Pro",
+      "pro_ponies": "Ponis Profesionales",
       "stars": "Estrellas",
       "wh_collections": "Colecciones Novedosas"
     },
@@ -312,9 +312,9 @@
       "bit_ponies": "{count} Ponis de Bits",
       "bit_shops": "{count} Tiendas de Bits",
       "critters": "{count} Animales",
-      "gem_ponies": "{count} Ponies de Gemas",
+      "gem_ponies": "{count} Ponis de Gemas",
       "pro_ponies": "{count} Ponis Profesionales",
-      "stars": "{count} Esstrellas"
+      "stars": "{count} Estrellas"
     },
     "stats_info": {
       "bit_ponies": "Ponis que tienen tareas para recolectar bits",
