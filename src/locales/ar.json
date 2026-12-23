@@ -470,7 +470,7 @@
     "webp_download": "تحميل ملف WebP",
     "webp_duration": "{seconds}/{limit} ثواني",
     "webp_frame_progress": "جاري التصدير: {completed}/{total} إطارات",
-    "webp_limit": "إضافة هذا الرسم المتحرك سيتجاوز {limit} ثواني."
+    "webp_limit": "إضافة هذا الرسم المتحرك سيتجاوز {duration}."
   },
   "notices": {
     "corrupt_save": {
