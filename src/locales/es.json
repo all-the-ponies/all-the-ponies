@@ -230,9 +230,6 @@
       },
       "is_default": "Es predeterminado"
     },
-    "road": {
-      "road": "Camino | Caminos"
-    },
     "shop": {
       "gem_shop": "Tiendas De Gemas",
       "product": "Producto",
