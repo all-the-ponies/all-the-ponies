@@ -16,6 +16,7 @@ import { wardrobeSetOrder, type WardrobeProfile, type WardrobeSlot } from './war
 import { createAssetUrl } from '../../scripts/assets';
 import { getObject, loaded as gameDataLoaded, translateName } from '../../scripts/gameData';
 import { useLocalStorage, useMediaQuery, useResizeObserver } from '@vueuse/core';
+import { formatTime } from '@/scripts/timeFunctions.ts';
 
 const props = defineProps<{model: ModelRef, identity?: string, controlsTarget?: HTMLElement | null}>()
 const emit = defineEmits<{close: []}>()
@@ -59,7 +60,7 @@ function groupSelection(ids: string[], name: string) {
 function toggleWebP(animation: AnimationRef) {
     const next = toggleWebPAnimation(webpQueue.value, animation)
     if (!next) {
-        exportError.value = t('model_viewer.webp_limit', {limit: maxWebPSeconds})
+        exportError.value = t('model_viewer.webp_limit', {duration: formatTime(maxWebPSeconds, {units: 'seconds'})})
         return
     }
     webpQueue.value = next

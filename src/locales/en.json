@@ -36,7 +36,7 @@
     "repeat": "Repeat animation",
     "frame": "Choose animation frame",
     "export_animation": "Export animation as WebP",
-    "webp_limit": "Adding this animation would exceed {limit} s.",
+    "webp_limit": "Adding this animation would exceed {duration}.",
     "webp_frame_progress": "Progress: {completed}/{total} frames",
     "webp_duration": "{seconds}/{limit} seconds",
     "preview": "Preview",
