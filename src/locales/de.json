@@ -230,9 +230,6 @@
       },
       "is_default": "Ist Standard"
     },
-    "road": {
-      "road": "Straße | Straßen"
-    },
     "shop": {
       "gem_shop": "Edelstein-Shops",
       "product": "Produkt",
