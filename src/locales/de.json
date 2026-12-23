@@ -479,7 +479,7 @@
     "webp_download": "WebP herunterladen",
     "webp_duration": "{seconds}/{limit} Sekunden",
     "webp_frame_progress": "Fortschritt: {completed}/{total} Frames",
-    "webp_limit": "Das hinzufügen dieser Animation würde {limit} s überlasten."
+    "webp_limit": "Das hinzufügen dieser Animation würde {duration} überlasten."
   },
   "notices": {
     "corrupt_save": {
