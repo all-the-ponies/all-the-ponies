@@ -36,7 +36,7 @@
     "repeat": "Repeat animation",
     "frame": "Choose animation frame",
     "export_animation": "Export animation as WebP",
-    "webp_limit": "Adding this animation would exceed {limit} s.",
+    "webp_limit": "Adding this animation would exceed {duration}.",
     "webp_frame_progress": "Progress: {completed}/{total} frames",
     "webp_duration": "{seconds}/{limit} seconds",
     "preview": "Preview",
@@ -75,7 +75,11 @@
     "remove_export": "Remove {name} from download",
     "choose_export": "Choose animations to export",
     "preparing_download": "Preparing download…",
-    "export_progress": "Preparing animations {completed}/{total}…"
+    "export_progress": "Preparing animations {completed}/{total}…",
+    "load_failed_dialog": {
+      "title": "Load failed",
+      "body": "Failed to load model"
+    }
   },
   "button": {
     "cancel": "Cancel",

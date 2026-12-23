@@ -20,6 +20,7 @@ const ModelViewer = defineAsyncComponent({
 const model = shallowRef<ModelRef | null>(null)
 const visible = ref(false)
 const dialog = useTemplateRef('model-dialog')
+const failedDialog = useTemplateRef('failed-dialog')
 const tools = useTemplateRef('model-tools')
 let abort: AbortController | undefined
 
@@ -50,12 +51,17 @@ async function loadModel() {
         const resolved = await resolveModel(props.identity, request.signal)
         if (request.signal.aborted) return
         if (!resolved) {
+            console.error("Failed to load model", props.identity)
             dialog.value?.close()
+            failedDialog.value.open()
             return
         }
         model.value = resolved
-    } catch {
-        if (!request.signal.aborted) dialog.value?.close()
+    } catch (error) {
+        console.error(error)
+        if (!request.signal.aborted) {
+            dialog.value?.close()
+        }
     }
 }
 </script>
@@ -93,6 +99,18 @@ async function loadModel() {
                     :controls-target="tools" @close="dialog?.close()" />
                 <Loading v-else-if="visible" role="status" :aria-label="t('model_viewer.loading')" />
             </div>
+        </DialogComponent>
+
+        <DialogComponent
+            ref="failed-dialog"
+            :title="$t('model_viewer.load_failed_dialog.title')"
+        >
+            <div class="load-failed-body">
+                {{ $t('model_viewer.load_failed_dialog.body') }}
+            </div>
+            <template #menu>
+                <button @click="failedDialog.close()" class="button button-blue">{{ $t('button.close') }}</button>
+            </template>
         </DialogComponent>
     </div>
 </template>
@@ -220,6 +238,11 @@ async function loadModel() {
 :global(.dialog:has(.model-viewer-frame):focus) {
     outline: none;
 }
+
+.load-failed-body {
+    text-align: center;
+}
+
 @media (min-width: 641px) {
     /* Safari 18 does not apply the shared dialog:open flex layout. */
     :global(.dialog[open]:has(.model-viewer-frame)) {

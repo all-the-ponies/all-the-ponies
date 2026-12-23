@@ -152,6 +152,7 @@ export async function resolveModel(identity: string, signal: AbortSignal): Promi
     if (!version) return null
     const catalogue = await loadCatalogue(version, signal)
     const model = catalogueModel(catalogue, identity)
+    console.log(identity, 'model', model)
     return model ? structuredClone(model) : null
 }
 
