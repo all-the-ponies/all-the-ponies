@@ -24,63 +24,6 @@
     },
     "title": "About"
   },
-  "model_viewer": {
-    "open": "View 3D model",
-    "loading": "Loading 3D model…",
-    "canvas": "3D model. Use ← and → to rotate. Unlock to tilt with ↑ and ↓.",
-    "reset": "Reset view",
-    "auto_rotate": "Auto-rotate",
-    "screenshot": "Take a screenshot",
-    "play": "Play animation",
-    "pause": "Pause animation",
-    "repeat": "Repeat animation",
-    "frame": "Choose animation frame",
-    "export_animation": "Export animation as WebP",
-    "webp_limit": "Adding this animation would exceed {duration}.",
-    "webp_frame_progress": "Progress: {completed}/{total} frames",
-    "webp_duration": "{seconds}/{limit} seconds",
-    "preview": "Preview",
-    "webp_download": "Download WebP",
-    "controls": {
-      "title": "Viewer controls",
-      "camera": "Photo",
-      "photo": "Pause or drag the timeline to choose a frame, even after an animation ends. Press Play to resume or replay. Turn Repeat on to resume or replay in a loop. Turn it off to stay paused or finish the current cycle. Press the camera to save the current view as a transparent PNG.",
-      "rotate": "Rotate",
-      "pan": "Pan",
-      "zoom": "Zoom",
-      "mouse": {
-        "rotate": "Drag with the left mouse button. Unlock to tilt. With the model focused, use ← → to turn and ↑ ↓ to tilt.",
-        "pan": "Drag with the right mouse button or hold Shift and drag.",
-        "zoom": "Use the scroll wheel."
-      },
-      "touch": {
-        "rotate": "Drag with one finger. Unlock to tilt.",
-        "pan": "Slide two fingers together.",
-        "zoom": "Pinch in or out."
-      }
-    },
-    "unlock_rotation": "Unlock rotation",
-    "lock_rotation": "Lock rotation",
-    "animations": "Animations",
-    "wardrobe": "Wardrobe",
-    "back_to_outfits": "Back to outfits",
-    "choose_outfit": "Choose an outfit",
-    "slot_body": "Body",
-    "slot_mane": "Head",
-    "slot_tail": "Tail",
-    "outfit_parts": "Outfit parts",
-    "current_appearance": "Currently wearing",
-    "select_all": "Select All",
-    "add_export": "Add {name} to download",
-    "remove_export": "Remove {name} from download",
-    "choose_export": "Choose animations to export",
-    "preparing_download": "Preparing download…",
-    "export_progress": "Preparing animations {completed}/{total}…",
-    "load_failed_dialog": {
-      "title": "Load failed",
-      "body": "Failed to load model"
-    }
-  },
   "button": {
     "cancel": "Cancel",
     "close": "Close",
@@ -178,9 +121,9 @@
     "pony": {
       "critters": "Critters",
       "gem_pony": "Gem Ponies",
-      "owned": "Owned",
       "not_owned": "Not owned",
       "npc": "NPC",
+      "owned": "Owned",
       "playable": "Playable",
       "pro": "Pro",
       "quest": "Quest",
@@ -220,6 +163,11 @@
     }
   },
   "game_object": {
+    "booster": {
+      "booster": "Booster | Boosters",
+      "duration": "Duration",
+      "multiplier": "Multiplier"
+    },
     "building": {
       "build_reward": "Build reward",
       "build_skip_cost": "Build skip cost",
@@ -246,6 +194,9 @@
       "house": "House | Houses",
       "resident": "Resident | Residents",
       "visitor": "Visitor | Visitors"
+    },
+    "path": {
+      "path": "Path | Paths"
     },
     "pet": {
       "pet": "Pet | Pets"
@@ -279,9 +230,6 @@
       },
       "is_default": "Is default"
     },
-    "road": {
-      "road": "Road | Roads"
-    },
     "shop": {
       "gem_shop": "Gem Shops",
       "product": "Product",
@@ -289,20 +237,12 @@
       "profit": "Profit",
       "shop": "Shop | Shops"
     },
+    "theme": {
+      "shop_bonus": "Shop Bonus",
+      "theme": "Theme | Themes"
+    },
     "token": {
       "token": "Token | Tokens"
-    },
-    "theme": {
-      "theme": "Theme | Themes",
-      "shop_bonus": "Shop Bonus"
-    },
-    "path": {
-      "path": "Path | Paths"
-    },
-    "booster": {
-      "booster": "Booster | Boosters",
-      "multiplier": "Multiplier",
-      "duration": "Duration"
     }
   },
   "group_quests": {
@@ -377,9 +317,9 @@
       "stars": "{count} Stars"
     },
     "stats_info": {
-      "shop": "Counts bits shops, critters, food farms, and the Ferris Wheel.",
-      "gem_ponies": "Ponies that have tasks to collect gems",
       "bit_ponies": "Ponies that have tasks to collect bits",
+      "gem_ponies": "Ponies that have tasks to collect gems",
+      "shop": "Counts bits shops, critters, food farms, and the Ferris Wheel.",
       "transformable": "Ponies that have alternate forms"
     },
     "title": "Inventory"
@@ -484,6 +424,63 @@
       "long": "Missing Wings and Maze-y Things",
       "short": "Maze"
     }
+  },
+  "model_viewer": {
+    "add_export": "Add {name} to download",
+    "animations": "Animations",
+    "auto_rotate": "Auto-rotate",
+    "back_to_outfits": "Back to outfits",
+    "canvas": "3D model. Use ← and → to rotate. Unlock to tilt with ↑ and ↓.",
+    "choose_export": "Choose animations to export",
+    "choose_outfit": "Choose an outfit",
+    "controls": {
+      "camera": "Photo",
+      "mouse": {
+        "pan": "Drag with the right mouse button or hold Shift and drag.",
+        "rotate": "Drag with the left mouse button. Unlock to tilt. With the model focused, use ← → to turn and ↑ ↓ to tilt.",
+        "zoom": "Use the scroll wheel."
+      },
+      "pan": "Pan",
+      "photo": "Pause or drag the timeline to choose a frame, even after an animation ends. Press Play to resume or replay. Turn Repeat on to resume or replay in a loop. Turn it off to stay paused or finish the current cycle. Press the camera to save the current view as a transparent PNG.",
+      "rotate": "Rotate",
+      "title": "Viewer controls",
+      "touch": {
+        "pan": "Slide two fingers together.",
+        "rotate": "Drag with one finger. Unlock to tilt.",
+        "zoom": "Pinch in or out."
+      },
+      "zoom": "Zoom"
+    },
+    "current_appearance": "Currently wearing",
+    "export_animation": "Export animation as WebP",
+    "export_progress": "Preparing animations {completed}/{total}…",
+    "frame": "Choose animation frame",
+    "load_failed_dialog": {
+      "body": "Failed to load model",
+      "title": "Load failed"
+    },
+    "loading": "Loading 3D model…",
+    "lock_rotation": "Lock rotation",
+    "open": "View 3D model",
+    "outfit_parts": "Outfit parts",
+    "pause": "Pause animation",
+    "play": "Play animation",
+    "preparing_download": "Preparing download…",
+    "preview": "Preview",
+    "remove_export": "Remove {name} from download",
+    "repeat": "Repeat animation",
+    "reset": "Reset view",
+    "screenshot": "Take a screenshot",
+    "select_all": "Select All",
+    "slot_body": "Body",
+    "slot_mane": "Head",
+    "slot_tail": "Tail",
+    "unlock_rotation": "Unlock rotation",
+    "wardrobe": "Wardrobe",
+    "webp_download": "Download WebP",
+    "webp_duration": "{seconds}/{limit} seconds",
+    "webp_frame_progress": "Progress: {completed}/{total} frames",
+    "webp_limit": "Adding this animation would exceed {duration}."
   },
   "notices": {
     "corrupt_save": {
@@ -628,16 +625,16 @@
       "pro_rate": "Pro rate"
     },
     "game_order": "Game Order",
-    "relevance": "Relevance",
-    "reverse": "Reverse",
     "pony": {
       "stars": "Stars"
     },
+    "price": "Price",
+    "relevance": "Relevance",
+    "reverse": "Reverse",
     "shop": {
       "production": "Production rate",
       "xp_rate": "XP rate"
-    },
-    "price": "Price"
+    }
   },
   "stats": {
     "description": "See your stats in the My Little Pony: Magic Princess game",
