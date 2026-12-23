@@ -455,6 +455,10 @@
     "export_animation": "导出webp动图",
     "export_progress": "准备动画{completed}/{total}…",
     "frame": "选择动画帧",
+    "load_failed_dialog": {
+      "body": "模型加载失败",
+      "title": "加载失败"
+    },
     "loading": "正在加载模型…",
     "lock_rotation": "锁定旋转",
     "open": "查看3d模型",
