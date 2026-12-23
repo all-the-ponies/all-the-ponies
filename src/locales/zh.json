@@ -230,9 +230,6 @@
       },
       "is_default": "是否为常驻头像"
     },
-    "road": {
-      "road": "道路"
-    },
     "shop": {
       "gem_shop": "宝石商店",
       "product": "产出",
