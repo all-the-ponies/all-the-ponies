@@ -193,9 +193,6 @@
       },
       "is_default": ""
     },
-    "road": {
-      "road": "도로"
-    },
     "shop": {
       "gem_shop": "보석 상점",
       "product": "",
