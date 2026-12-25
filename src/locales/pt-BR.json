@@ -123,6 +123,7 @@
       "gem_pony": "Pônei de gema",
       "not_owned": "Não adquirido",
       "npc": "NPC",
+      "owned": "Adquirido",
       "playable": "Jogável",
       "pro": "Profissional",
       "quest": "Missão",
@@ -162,6 +163,11 @@
     }
   },
   "game_object": {
+    "booster": {
+      "booster": "Bônus",
+      "duration": "Duração",
+      "multiplier": "Multiplicador"
+    },
     "building": {
       "build_reward": "Recompensa de cosntrução",
       "build_skip_cost": "Custo de pular construção",
@@ -188,6 +194,9 @@
       "house": "Casa | Casas",
       "resident": "Residente | Residentes",
       "visitor": "Visitante | Visitantes"
+    },
+    "path": {
+      "path": "Caminho | Caminhos"
     },
     "pet": {
       "pet": "Bichinho | Pets"
@@ -410,6 +419,21 @@
     "title": {
       "long": "Asas Perdidas e Coisas de Labirinto",
       "short": "Labirinto"
+    }
+  },
+  "model_viewer": {
+    "add_export": "Adicione {name} para baixar",
+    "animations": "Animações",
+    "auto_rotate": "Rotação automática",
+    "canvas": "Modelo 3D. Use ← e → para girar. Desbloqueie para inclinar com ↑ e ↓.",
+    "choose_export": "Escolha as animações para exportar",
+    "controls": {
+      "camera": "Foto",
+      "mouse": {
+        "pan": "Arraste com o botão direito do mouse ou segure Shift e arraste.",
+        "rotate": "Arraste com o botão esquerdo do mouse. Desbloqueie para inclinar. Com o modelo em foco, use ← → para girar e ↑ ↓ para inclinar.",
+        "zoom": "Use a roda do mouse."
+      }
     }
   },
   "notices": {
