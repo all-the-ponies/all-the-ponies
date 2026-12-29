@@ -78,6 +78,7 @@ function createBaseSave() {
         tokens: {} as Record<GameObjectId, number>,
         paths: new Set<GameObjectId>(),
         themes: new Set<GameObjectId>(),
+        saveCompletedCollections: new Set<string>(),
 
         mazeProgress: createBaseMazeProgress()
     }
@@ -422,6 +423,7 @@ export const useSaveStore = defineStore('save', {
                 id => permitToPath(id) ?? id
             ))
             newSave.themes = new Set(saveData.inventory.themes)
+            newSave.saveCompletedCollections = new Set(saveData.completed_collections)
 
             this.$state = {
                 ...newSave,

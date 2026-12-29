@@ -52,6 +52,7 @@ export interface SaveData {
         paths: string[],
         themes: string[],
     },
+    completed_collections: string[],
 }
 
 export interface MazeProgress {

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import CurrencyImage from '@/components/CurrencyImage.vue'
 import PlayerCard from '@/components/PlayerCard/PlayerCard.vue'
-import type { PlayerStatName } from '@/types/gameDataTypes'
+import type { CollectionType, PlayerStatName } from '@/types/gameDataTypes'
 import { createAssetUrl } from '@/scripts/assets'
-import { getObject, translateName, useGameObject, useObjectName } from '@/scripts/gameData'
+import { getCollection, getObject, translateName, useGameObject, useObjectName } from '@/scripts/gameData'
 import { useSaveStats, totalStats } from '@/scripts/stats'
 import { formatTime } from '@/scripts/timeFunctions'
 import { useSaveStore } from '@/stores/saveManager'
@@ -39,7 +39,7 @@ async function importFriendCode() {
         await saveStore.loadFromCloud(friendCode.value)
     } catch (error) {
         console.error(error)
-        errorMessage.value = error
+        errorMessage.value = String(error)
         nextTick(() => {
             friendCodeInput.value.focus()
         })
@@ -51,6 +51,11 @@ async function importFriendCode() {
 const gemsName = translateName(getObject('Gems', 'item'))
 const bitsName = translateName(getObject('Bits', 'item'))
 
+function filterWhatsHots(collectionId: string | CollectionType) {
+    const collection = getCollection(collectionId)
+    return collection?.tags.includes('whats_hot')
+}
+
 function getStat(stat: PlayerStatName) {
     switch (stat) {
         case 'pony': return saveStats.value?.ponies.unique
@@ -59,7 +64,7 @@ function getStat(stat: PlayerStatName) {
         case 'gem_shop': return saveStats.value?.shops.gems
         case 'costume': return saveStats.value.costumes.total
         case 'collection': return saveStats.value.collections.total
-        case 'hots': return saveStore?.playerInfo.stats.whCollections
+        case 'hots': return saveStore?.playerInfo.stats.whCollections + [...saveStore.saveCompletedCollections].filter(filterWhatsHots).length
         default: return 0
     }
 }
@@ -216,7 +221,7 @@ const backgroundImage = computed(() => {
                         ></StatCard>
                         <StatCard
                             stat="hots"
-                            :value="saveStore?.playerInfo.stats.whCollections"
+                            :value="getStat('hots')"
                             :total="155"
                         ></StatCard>
                     </div>
