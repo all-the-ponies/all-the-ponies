@@ -401,6 +401,14 @@ export const FilterFunctions: Partial<Record<'common' | CategoryName, {[keys: st
           name: "filter.pony.unused",
           check(gameObject: CostumeType) {return gameObject.tags?.includes('unused')},
       },
+      notOwned: {
+        name: 'filter.pony.not_owned',
+        check(gameObject: CostumeType) {
+          return !getSaveManager().costumes.has(gameObject.id)
+        },
+        include: ['used'],
+        client: true,
+      },
     },
     path: {
       default: {
