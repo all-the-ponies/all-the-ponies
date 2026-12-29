@@ -399,7 +399,7 @@ export const FilterFunctions: Partial<Record<'common' | CategoryName, {[keys: st
       },
       unused: {
           name: "filter.pony.unused",
-          check(gameObject: CostumeType) {return gameObject.tags?.includes('unused')},
+          check(gameObject: CostumeType) {return gameObject.tags?.includes('unused') || gameObject.tags?.includes('whats_hot')},
       },
       notOwned: {
         name: 'filter.pony.not_owned',
