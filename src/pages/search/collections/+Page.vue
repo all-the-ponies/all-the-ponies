@@ -93,7 +93,7 @@ const filterFunctions: Record<string, FilterFunctionType<CollectionType>> = {
     unused: {
         name: 'filter.pony.unused',
         check(collection) {
-            return collection.tags?.includes('unused') || collection.tags?.includes('vip')
+            return collection.tags?.includes('unused') || collection.tags?.includes('vip') || collection.tags?.includes('whats_hot')
         },
     },
 }
