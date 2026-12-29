@@ -230,9 +230,6 @@
       },
       "is_default": "是否为常驻头像"
     },
-    "road": {
-      "road": "道路"
-    },
     "shop": {
       "gem_shop": "宝石商店",
       "product": "产出",
@@ -458,6 +455,10 @@
     "export_animation": "导出webp动图",
     "export_progress": "准备动画{completed}/{total}…",
     "frame": "选择动画帧",
+    "load_failed_dialog": {
+      "body": "模型加载失败",
+      "title": "加载失败"
+    },
     "loading": "正在加载模型…",
     "lock_rotation": "锁定旋转",
     "open": "查看3d模型",
@@ -479,7 +480,7 @@
     "webp_download": "下载webp",
     "webp_duration": "{seconds}/{limit}秒",
     "webp_frame_progress": "进度：{completed}/{total}帧",
-    "webp_limit": "添加此动画将超出时限（{limit}秒）。"
+    "webp_limit": "添加此动画将超出时限（{duration}）。"
   },
   "notices": {
     "corrupt_save": {
