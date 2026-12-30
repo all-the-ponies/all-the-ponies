@@ -330,7 +330,7 @@ function countCollections(collections: string[]): CollectionStats {
 
     const filtered = collections.filter(collectionId => {
         const collection = getCollection(collectionId)
-        return !(collection?.tags?.includes('unused') || collection?.tags?.includes('vip'))
+        return !(collection?.tags?.includes('unused') || collection?.tags?.includes('vip') || collection?.tags?.includes('whats_hot'))
     })
 
     return {
